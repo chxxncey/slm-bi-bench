@@ -16,12 +16,12 @@ from typing import Any
 import duckdb
 
 from src.database import DEFAULT_DB_PATH
-from src.inference import LLMClient, SHARED_METRIC_GLOSSARY
+from src.dataset_config import DatasetConfig, SYNTHETIC_UK_CONFIG
+from src.inference import LLMClient
 from src.permissions import (
     AuditEvent,
     AuditLogger,
     AuthorizationError,
-    LOCATION_ALIASES,
     UserContext,
     check_sql_location_scope,
 )
@@ -38,17 +38,22 @@ COMPACT_SCHEMA = """DuckDB Read-Only Schema:
 """
 
 
-def _check_question_rbac(user: UserContext, question: str, audit_logger: AuditLogger | None) -> str | None:
+def _check_question_rbac(
+    user: UserContext,
+    question: str,
+    audit_logger: AuditLogger | None,
+    location_aliases: dict[str, str],
+) -> str | None:
     if user.role == "director":
         return None
     lowered = question.lower()
     allowed = set(user.authorised_locations)
     forbidden: list[str] = []
-    for alias, loc_id in LOCATION_ALIASES.items():
+    for alias, loc_id in location_aliases.items():
         if loc_id not in allowed and re.search(rf"\b{re.escape(alias)}\b", lowered):
             if loc_id not in forbidden:
                 forbidden.append(loc_id)
-    if not forbidden and re.search(r"\bcompare\b.*\b(all|three|locations?|restaurants?|sites?)\b", lowered):
+    if not forbidden and re.search(r"\bcompare\b.*\b(all|three|ten|stores?|locations?|restaurants?|sites?)\b", lowered):
         forbidden = ["ALL_LOCATIONS"]
     if forbidden:
         detail = f"User '{user.user_id}' (role={user.role}) is not authorised to access: {', '.join(forbidden)}"
@@ -130,11 +135,13 @@ def run_text_to_sql(
     user: UserContext,
     client: LLMClient,
     *,
-    db_path: Path | str = DEFAULT_DB_PATH,
+    db_path: Path | str | None = None,
     audit_logger: AuditLogger | None = None,
+    dataset_config: DatasetConfig = SYNTHETIC_UK_CONFIG,
 ) -> ArchitectureResponse:
     """Run Experiment B: generate, validate, and execute restricted read-only SQL."""
-    denial = _check_question_rbac(user, question, audit_logger)
+    effective_db = db_path if db_path is not None else dataset_config.db_path
+    denial = _check_question_rbac(user, question, audit_logger, dataset_config.location_aliases)
     if denial is not None:
         return ArchitectureResponse(
             status="denied",
@@ -147,7 +154,7 @@ def run_text_to_sql(
         "You are a DuckDB SQL generator for hospitality business intelligence. "
         "Return ONLY a single read-only SQL SELECT query (no explanations). "
         "If the question asks for a metric or future period not in the schema, reply with exactly: ABSTAIN\n\n"
-        f"{COMPACT_SCHEMA}\n{SHARED_METRIC_GLOSSARY}"
+        f"{COMPACT_SCHEMA}\n{dataset_config.glossary}"
     )
     user_prompt = (
         f"Authorised locations: {', '.join(user.authorised_locations)}\n"
@@ -172,7 +179,9 @@ def run_text_to_sql(
 
     try:
         sql = validate_read_only_sql(raw)
-        check_sql_location_scope(user, sql, audit_logger=audit_logger)
+        check_sql_location_scope(
+            user, sql, audit_logger=audit_logger, location_aliases=dataset_config.location_aliases
+        )
     except AuthorizationError as exc:
         return ArchitectureResponse(
             status="denied",
@@ -193,7 +202,7 @@ def run_text_to_sql(
         )
 
     try:
-        cols, rows = _execute_scoped_sql(sql, user, db_path)
+        cols, rows = _execute_scoped_sql(sql, user, effective_db)
     except Exception as exc:  # noqa: BLE001 - capture DuckDB binder/parser errors for benchmarking
         return ArchitectureResponse(
             status="error",

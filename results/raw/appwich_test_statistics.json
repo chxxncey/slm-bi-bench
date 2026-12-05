@@ -1,0 +1,92 @@
+{
+  "split": "appwich_test",
+  "confidence_intervals": {
+    "qwen2.5_0.5b": {
+      "text_to_sql": {
+        "n": 80,
+        "accuracy_pct": 1.25,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 3.75
+      },
+      "tool_validated": {
+        "n": 80,
+        "accuracy_pct": 58.75,
+        "ci95_low_pct": 47.5,
+        "ci95_high_pct": 70.0
+      }
+    },
+    "qwen2.5_1.5b": {
+      "text_to_sql": {
+        "n": 80,
+        "accuracy_pct": 8.75,
+        "ci95_low_pct": 3.75,
+        "ci95_high_pct": 15.0
+      },
+      "tool_validated": {
+        "n": 80,
+        "accuracy_pct": 87.5,
+        "ci95_low_pct": 80.0,
+        "ci95_high_pct": 93.75
+      }
+    },
+    "qwen2.5-coder_1.5b": {
+      "text_to_sql": {
+        "n": 80,
+        "accuracy_pct": 15.0,
+        "ci95_low_pct": 7.5,
+        "ci95_high_pct": 22.5
+      },
+      "tool_validated": {
+        "n": 80,
+        "accuracy_pct": 83.75,
+        "ci95_low_pct": 75.0,
+        "ci95_high_pct": 91.25
+      }
+    }
+  },
+  "mcnemar_tests": {
+    "qwen2.5_0.5b": {
+      "D_vs_text_to_sql": {
+        "a_only_correct": 46,
+        "b_only_correct": 0,
+        "discordant": 46,
+        "p_value": 2.842170943040401e-14,
+        "p_value_sci": "2.842e-14"
+      }
+    },
+    "qwen2.5_1.5b": {
+      "D_vs_text_to_sql": {
+        "a_only_correct": 63,
+        "b_only_correct": 0,
+        "discordant": 63,
+        "p_value": 2.168404344971009e-19,
+        "p_value_sci": "2.168e-19"
+      }
+    },
+    "qwen2.5-coder_1.5b": {
+      "D_vs_text_to_sql": {
+        "a_only_correct": 57,
+        "b_only_correct": 2,
+        "discordant": 59,
+        "p_value": 6.144390551909851e-15,
+        "p_value_sci": "6.144e-15"
+      }
+    },
+    "H3_cross_model": {
+      "0.5B_D_vs_1.5B_text_to_sql": {
+        "a_only_correct": 43,
+        "b_only_correct": 3,
+        "discordant": 46,
+        "p_value": 4.6219383875722997e-10,
+        "p_value_sci": "4.622e-10"
+      },
+      "0.5B_D_vs_Coder1.5B_text_to_sql": {
+        "a_only_correct": 39,
+        "b_only_correct": 4,
+        "discordant": 43,
+        "p_value": 3.1081526685738936e-08,
+        "p_value_sci": "3.108e-08"
+      }
+    }
+  }
+}

@@ -16,7 +16,8 @@ from typing import Any
 from pydantic import ValidationError
 
 from src.database import DEFAULT_DB_PATH
-from src.inference import InferenceMetrics, LLMClient, SHARED_METRIC_GLOSSARY
+from src.dataset_config import DatasetConfig, SYNTHETIC_UK_CONFIG
+from src.inference import InferenceMetrics, LLMClient
 from src.permissions import AuditLogger, AuthorizationError, UserContext
 from src.tools import (
     compare_locations,
@@ -29,6 +30,7 @@ from src.validation import (
     ArchitectureName,
     ArchitectureResponse,
     ToolCallDecision,
+    build_tool_decision_schema,
     extract_json_object,
     validate_tool_decision,
 )
@@ -67,10 +69,13 @@ def _execute_decision(
     *,
     db_path: Path | str,
     audit_logger: AuditLogger | None,
+    dataset_config: DatasetConfig,
 ) -> tuple[dict[str, Any], dict[str, Any], Any, str]:
     """Dispatch a validated ToolCallDecision to src.tools and return (used_args, data, primary, text)."""
     assert decision.tool_name is not None
     assert decision.start_date is not None and decision.end_date is not None
+    sym = dataset_config.currency_symbol
+    aliases = dataset_config.location_aliases
 
     if decision.tool_name == "get_revenue":
         args: dict[str, Any] = {
@@ -86,10 +91,11 @@ def _execute_decision(
             location_id=decision.location_id,
             db_path=db_path,
             audit_logger=audit_logger,
+            location_aliases=aliases,
         )
         text = (
             f"Revenue ({res.start_date} to {res.end_date}, {', '.join(res.locations)}): "
-            f"£{res.total_revenue:,.2f} across {res.order_count:,} orders (AOV £{res.avg_order_value:.2f})."
+            f"{sym}{res.total_revenue:,.2f} across {res.order_count:,} orders (AOV {sym}{res.avg_order_value:.2f})."
         )
         return args, res.model_dump(mode="json"), res.total_revenue, text
 
@@ -113,9 +119,10 @@ def _execute_decision(
             location_id=decision.location_id,
             db_path=db_path,
             audit_logger=audit_logger,
+            location_aliases=aliases,
         )
         primary = res.items[0].name if res.items else None
-        summary = ", ".join(f"{i.name} (£{i.revenue:,.2f}, {i.units_sold} units)" for i in res.items)
+        summary = ", ".join(f"{i.name} ({sym}{i.revenue:,.2f}, {i.units_sold} units)" for i in res.items)
         return args, res.model_dump(mode="json"), primary, f"Top products ({metric}): {summary}."
 
     if decision.tool_name == "get_product_margins":
@@ -138,10 +145,11 @@ def _execute_decision(
             location_id=decision.location_id,
             db_path=db_path,
             audit_logger=audit_logger,
+            location_aliases=aliases,
         )
         primary = getattr(res.items[0], sort_by) if res.items else None
         summary = ", ".join(
-            f"{i.name} ({i.margin_pct:.2f}% margin, £{i.gross_profit:,.2f} GP)" for i in res.items
+            f"{i.name} ({i.margin_pct:.2f}% margin, {sym}{i.gross_profit:,.2f} GP)" for i in res.items
         )
         return args, res.model_dump(mode="json"), primary, f"Product margins ({sort_by}): {summary}."
 
@@ -162,6 +170,7 @@ def _execute_decision(
             location_id=decision.location_id,
             db_path=db_path,
             audit_logger=audit_logger,
+            location_aliases=aliases,
         )
         primary = res.hours[0].hour if res.hours else None
         summary = ", ".join(f"{h.hour:02d}:00 ({h.order_count} orders)" for h in res.hours)
@@ -181,10 +190,11 @@ def _execute_decision(
             locations=list(decision.locations) if decision.locations is not None else None,
             db_path=db_path,
             audit_logger=audit_logger,
+            location_aliases=aliases,
         )
         primary = res.locations[0].location_id if res.locations else None
         summary = ", ".join(
-            f"{loc.name} (rev £{loc.revenue:,.2f}, net £{loc.net_operating_profit:,.2f})"
+            f"{loc.name} (rev {sym}{loc.revenue:,.2f}, net {sym}{loc.net_operating_profit:,.2f})"
             for loc in res.locations
         )
         return args, res.model_dump(mode="json"), primary, f"Location comparison: {summary}."
@@ -201,21 +211,32 @@ def _run_tool_pipeline(
     use_json_schema: bool,
     enforce_semantic_validation: bool,
     max_retries: int,
-    db_path: Path | str = DEFAULT_DB_PATH,
+    db_path: Path | str | None = None,
     audit_logger: AuditLogger | None = None,
+    dataset_config: DatasetConfig = SYNTHETIC_UK_CONFIG,
+    extra_retrieval_hint: str = "",
+    allowed_tools: list[str] | None = None,
 ) -> ArchitectureResponse:
+    effective_db = db_path if db_path is not None else dataset_config.db_path
+    loc_list_str = ", ".join(sorted(dataset_config.locations.keys()))
+    hint_block = f"\n\n{extra_retrieval_hint}" if extra_retrieval_hint else ""
     system_prompt = (
         "You are a structured tool-selection router for hospitality business intelligence. "
         "Select the single best tool and arguments for the user's question, OR set mode='abstain' "
-        "if the metric/period is unsupported, OR mode='clarify' if dates/scope are ambiguous.\n\n"
-        f"{SHARED_METRIC_GLOSSARY}\n{TOOL_CATALOG_PROMPT}"
+        "if the metric/period is unsupported, OR mode='clarify' if dates/scope are ambiguous.\n"
+        f"Valid location_id values: [{loc_list_str}]\n\n"
+        f"{dataset_config.glossary}\n{TOOL_CATALOG_PROMPT}{hint_block}"
     )
     messages: list[dict[str, str]] = [
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": f"Question: {question}"},
     ]
 
-    schema = ToolCallDecision.model_json_schema() if use_json_schema else None
+    schema = (
+        build_tool_decision_schema(dataset_config, allowed_tools=allowed_tools)
+        if use_json_schema
+        else None
+    )
     total_latency_ms = 0.0
     total_prompt_tokens = 0
     total_completion_tokens = 0
@@ -237,7 +258,7 @@ def _run_tool_pipeline(
             payload = extract_json_object(raw)
             parsed = ToolCallDecision.model_validate(payload)
             if enforce_semantic_validation:
-                sem_errors = validate_tool_decision(parsed)
+                sem_errors = validate_tool_decision(parsed, dataset_config=dataset_config)
                 if sem_errors:
                     raise ValueError("; ".join(sem_errors))
             elif parsed.mode == "tool_call" and (
@@ -300,7 +321,7 @@ def _run_tool_pipeline(
 
     try:
         used_args, data, primary, text = _execute_decision(
-            decision, user, db_path=db_path, audit_logger=audit_logger
+            decision, user, db_path=effective_db, audit_logger=audit_logger, dataset_config=dataset_config
         )
     except AuthorizationError as exc:
         return ArchitectureResponse(
@@ -341,8 +362,9 @@ def run_tool_augmented(
     user: UserContext,
     client: LLMClient,
     *,
-    db_path: Path | str = DEFAULT_DB_PATH,
+    db_path: Path | str | None = None,
     audit_logger: AuditLogger | None = None,
+    dataset_config: DatasetConfig = SYNTHETIC_UK_CONFIG,
 ) -> ArchitectureResponse:
     """Experiment C: Structured tool selection (prompt-only JSON, 0 retries)."""
     return _run_tool_pipeline(
@@ -355,6 +377,7 @@ def run_tool_augmented(
         max_retries=0,
         db_path=db_path,
         audit_logger=audit_logger,
+        dataset_config=dataset_config,
     )
 
 
@@ -364,8 +387,9 @@ def run_tool_validated(
     client: LLMClient,
     *,
     max_retries: int = 2,
-    db_path: Path | str = DEFAULT_DB_PATH,
+    db_path: Path | str | None = None,
     audit_logger: AuditLogger | None = None,
+    dataset_config: DatasetConfig = SYNTHETIC_UK_CONFIG,
 ) -> ArchitectureResponse:
     """Experiment D: Schema-constrained decoding + semantic validation + bounded retries."""
     return _run_tool_pipeline(
@@ -378,4 +402,53 @@ def run_tool_validated(
         max_retries=max_retries,
         db_path=db_path,
         audit_logger=audit_logger,
+        dataset_config=dataset_config,
+    )
+
+
+def run_ablation_d1_schema_only(
+    question: str,
+    user: UserContext,
+    client: LLMClient,
+    *,
+    db_path: Path | str | None = None,
+    audit_logger: AuditLogger | None = None,
+    dataset_config: DatasetConfig = SYNTHETIC_UK_CONFIG,
+) -> ArchitectureResponse:
+    """Ablation D1: Ollama JSON-schema constrained decoding only (no semantic validator, 0 retries)."""
+    return _run_tool_pipeline(
+        question,
+        user,
+        client,
+        architecture="ablation_d1_schema_only",
+        use_json_schema=True,
+        enforce_semantic_validation=False,
+        max_retries=0,
+        db_path=db_path,
+        audit_logger=audit_logger,
+        dataset_config=dataset_config,
+    )
+
+
+def run_ablation_d2_schema_semantic(
+    question: str,
+    user: UserContext,
+    client: LLMClient,
+    *,
+    db_path: Path | str | None = None,
+    audit_logger: AuditLogger | None = None,
+    dataset_config: DatasetConfig = SYNTHETIC_UK_CONFIG,
+) -> ArchitectureResponse:
+    """Ablation D2: JSON schema + semantic validation (0 retries)."""
+    return _run_tool_pipeline(
+        question,
+        user,
+        client,
+        architecture="ablation_d2_schema_semantic",
+        use_json_schema=True,
+        enforce_semantic_validation=True,
+        max_retries=0,
+        db_path=db_path,
+        audit_logger=audit_logger,
+        dataset_config=dataset_config,
     )

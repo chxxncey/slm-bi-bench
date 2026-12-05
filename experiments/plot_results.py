@@ -218,12 +218,72 @@ def plot_safety_and_hallucination(summaries: dict[str, dict[str, dict]], out_pat
     plt.close(fig)
 
 
+def plot_v2_real_world_and_2x2(out_path: Path) -> None:
+    """Two-panel v2 figure: (Left) Real 1.45M-row POS validation; (Right) 2x2 wording-shift crossover."""
+    aw_stats = json.loads((RESULTS_RAW / "appwich_test_statistics.json").read_text(encoding="utf-8"))
+    rob_2x2 = json.loads((RESULTS_RAW / "robustness_2x2_qwen2.5-coder_1.5b.json").read_text(encoding="utf-8"))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.9), dpi=180)
+
+    # Panel 1: Real-World AppWich (692,809 orders, 1.45M items)
+    aw_models = [("qwen2.5_0.5b", "0.5B"), ("qwen2.5_1.5b", "1.5B"), ("qwen2.5-coder_1.5b", "Coder-1.5B")]
+    x1 = np.arange(len(aw_models))
+    w = 0.34
+    for idx, (arch, lbl, col) in enumerate([("text_to_sql", "B: Text-to-SQL", "#D97706"), ("tool_validated", "D: Tool-Validated", "#059669")]):
+        vals, elo, ehi = [], [], []
+        for slug, _ in aw_models:
+            ci = aw_stats["confidence_intervals"][slug][arch]
+            v = ci["accuracy_pct"]
+            vals.append(v)
+            elo.append(max(0.0, v - ci["ci95_low_pct"]))
+            ehi.append(max(0.0, ci["ci95_high_pct"] - v))
+        bars = ax1.bar(x1 + (idx - 0.5) * w, vals, w, yerr=[elo, ehi], capsize=3, label=lbl, color=col, edgecolor="#1E293B", linewidth=0.6)
+        for bar, v, hi in zip(bars, vals, ehi):
+            ax1.text(bar.get_x() + bar.get_width() / 2, v + hi + 1.8, f"{v:.1f}%", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+
+    ax1.set_title("Real POS External Validation (692k Orders, 10 Stores)\nAccuracy (% ± 95% Bootstrap CI)", fontsize=10.5, fontweight="bold")
+    ax1.set_ylabel("Supported Question Accuracy (%)")
+    ax1.set_xticks(x1)
+    ax1.set_xticklabels([m[1] for m in aw_models], fontsize=9.5)
+    ax1.set_ylim(0, 108)
+    ax1.grid(axis="y", linestyle="--", alpha=0.35)
+    ax1.legend(frameon=True, loc="upper left", fontsize=8.5)
+
+    # Panel 2: 2x2 Wording-Shift Crossover (Formal vs Colloquial Paraphrase)
+    conds = [("formal_seed101", "Formal\n(seed=101)"), ("paraphrase_seed101", "Colloquial Slang\n(seed=101)")]
+    x2 = np.arange(len(conds))
+    w2 = 0.24
+    for idx, (arm, lbl, col) in enumerate([
+        ("rule_based", "Rule-Based (Non-LLM)", "#64748B"),
+        ("tool_validated", "Arm D: Tool-Validated", "#059669"),
+        ("semantic_tool_router", "Arm E: Semantic Router", "#2563EB"),
+    ]):
+        vals = [rob_2x2["cells"][c[0]][arm]["accuracy_pct"] for c in conds]
+        bars = ax2.bar(x2 + (idx - 1) * w2, vals, w2, label=lbl, color=col, edgecolor="#1E293B", linewidth=0.6)
+        for bar, v in zip(bars, vals):
+            ax2.text(bar.get_x() + bar.get_width() / 2, v + 1.8, f"{v:.1f}%", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+
+    ax2.set_title("2×2 Wording-Shift Crossover (Coder-1.5B, n=13)\n(seed=42 & seed=101 gave identical scores)", fontsize=10.5, fontweight="bold")
+    ax2.set_ylabel("Supported Question Accuracy (%)")
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels([c[1] for c in conds], fontsize=9.5)
+    ax2.set_ylim(0, 112)
+    ax2.grid(axis="y", linestyle="--", alpha=0.35)
+    ax2.legend(frameon=True, loc="upper right", fontsize=8.2)
+
+    fig.tight_layout()
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
 def main() -> None:
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     summaries, stats = _load_data("test")
     plot_accuracy_by_architecture(summaries, stats, FIGURES_DIR / "accuracy_by_architecture.png")
     plot_accuracy_vs_memory(summaries, FIGURES_DIR / "accuracy_vs_memory.png")
     plot_safety_and_hallucination(summaries, FIGURES_DIR / "hallucination_and_latency.png")
+    if (RESULTS_RAW / "appwich_test_statistics.json").exists() and (RESULTS_RAW / "robustness_2x2_qwen2.5-coder_1.5b.json").exists():
+        plot_v2_real_world_and_2x2(FIGURES_DIR / "v2_real_world_and_2x2.png")
     print("Regenerated figures:")
     for p in sorted(FIGURES_DIR.glob("*.png")):
         print(f"  - {p} ({p.stat().st_size:,} bytes)")

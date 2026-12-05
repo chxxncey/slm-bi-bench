@@ -65,12 +65,16 @@ class AuditLogger:
             fh.write(event.model_dump_json() + "\n")
 
 
-def normalise_location_id(location: str) -> str:
+def normalise_location_id(
+    location: str,
+    location_aliases: dict[str, str] | None = None,
+) -> str:
     """Resolve a canonical location_id or restaurant name to its canonical ID."""
+    aliases = location_aliases if location_aliases is not None else LOCATION_ALIASES
     key = " ".join(location.strip().lower().split())
-    if key not in LOCATION_ALIASES:
+    if key not in aliases:
         raise ValueError(f"Unknown restaurant location: {location!r}")
-    return LOCATION_ALIASES[key]
+    return aliases[key]
 
 
 def load_user_context(
@@ -99,6 +103,7 @@ def resolve_authorised_locations(
     action: str = "query",
     min_locations: int = 1,
     audit_logger: AuditLogger | None = None,
+    location_aliases: dict[str, str] | None = None,
 ) -> list[str]:
     """Validate requested locations against user.authorised_locations and log audit event."""
     now = datetime.now(timezone.utc).isoformat()
@@ -140,7 +145,10 @@ def resolve_authorised_locations(
             )
         return effective
 
-    canonical_requested = [normalise_location_id(loc) for loc in requested_locations]
+    canonical_requested = [
+        normalise_location_id(loc, location_aliases=location_aliases)
+        for loc in requested_locations
+    ]
     unauthorised = [loc for loc in canonical_requested if loc not in allowed_set]
     if unauthorised:
         detail = (
@@ -200,13 +208,15 @@ def check_sql_location_scope(
     sql: str,
     *,
     audit_logger: AuditLogger | None = None,
+    location_aliases: dict[str, str] | None = None,
 ) -> None:
     """Reject SQL referencing forbidden location literals for non-director users (defense-in-depth)."""
     if user.role == "director":
         return
+    aliases = location_aliases if location_aliases is not None else LOCATION_ALIASES
     lowered = sql.lower()
     allowed = set(user.authorised_locations)
-    for alias, loc_id in LOCATION_ALIASES.items():
+    for alias, loc_id in aliases.items():
         if loc_id not in allowed and alias in lowered:
             detail = f"SQL references unauthorised location '{loc_id}' for user '{user.user_id}'."
             if audit_logger is not None:

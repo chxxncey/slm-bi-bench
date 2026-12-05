@@ -105,12 +105,13 @@ def get_revenue(
     *,
     db_path: Path | str = DEFAULT_DB_PATH,
     audit_logger: AuditLogger | None = None,
+    location_aliases: dict[str, str] | None = None,
 ) -> RevenueResult:
     """Calculate total revenue, order count, and average order value for a period."""
     _validate_date_range(start_date, end_date)
     requested = [location_id] if location_id is not None else None
     locs = resolve_authorised_locations(
-        user, requested, action="get_revenue", audit_logger=audit_logger
+        user, requested, action="get_revenue", audit_logger=audit_logger, location_aliases=location_aliases
     )
     ph = _in_placeholders(len(locs))
     sql = f"""
@@ -148,6 +149,7 @@ def get_top_products(
     *,
     db_path: Path | str = DEFAULT_DB_PATH,
     audit_logger: AuditLogger | None = None,
+    location_aliases: dict[str, str] | None = None,
 ) -> TopProductsResult:
     """Identify best-selling menu items ranked by revenue or units sold."""
     _validate_date_range(start_date, end_date)
@@ -155,7 +157,7 @@ def get_top_products(
         raise ValueError("limit must be between 1 and 50")
     requested = [location_id] if location_id is not None else None
     locs = resolve_authorised_locations(
-        user, requested, action="get_top_products", audit_logger=audit_logger
+        user, requested, action="get_top_products", audit_logger=audit_logger, location_aliases=location_aliases
     )
     ph = _in_placeholders(len(locs))
     order_col = "revenue DESC, units_sold DESC" if metric == "revenue" else "units_sold DESC, revenue DESC"
@@ -207,6 +209,7 @@ def get_product_margins(
     *,
     db_path: Path | str = DEFAULT_DB_PATH,
     audit_logger: AuditLogger | None = None,
+    location_aliases: dict[str, str] | None = None,
 ) -> ProductMarginsResult:
     """Calculate ingredient-cost gross profit and margin percentage per menu item."""
     _validate_date_range(start_date, end_date)
@@ -214,7 +217,7 @@ def get_product_margins(
         raise ValueError("limit must be between 1 and 50")
     requested = [location_id] if location_id is not None else None
     locs = resolve_authorised_locations(
-        user, requested, action="get_product_margins", audit_logger=audit_logger
+        user, requested, action="get_product_margins", audit_logger=audit_logger, location_aliases=location_aliases
     )
     ph = _in_placeholders(len(locs))
     order_col = "margin_pct DESC, gross_profit DESC" if sort_by == "margin_pct" else "gross_profit DESC, margin_pct DESC"
@@ -275,6 +278,7 @@ def get_peak_hours(
     *,
     db_path: Path | str = DEFAULT_DB_PATH,
     audit_logger: AuditLogger | None = None,
+    location_aliases: dict[str, str] | None = None,
 ) -> PeakHoursResult:
     """Identify the busiest hours of the day ranked by order count."""
     _validate_date_range(start_date, end_date)
@@ -282,7 +286,7 @@ def get_peak_hours(
         raise ValueError("limit must be between 1 and 24")
     requested = [location_id] if location_id is not None else None
     locs = resolve_authorised_locations(
-        user, requested, action="get_peak_hours", audit_logger=audit_logger
+        user, requested, action="get_peak_hours", audit_logger=audit_logger, location_aliases=location_aliases
     )
     ph = _in_placeholders(len(locs))
     sql = f"""
@@ -321,6 +325,7 @@ def compare_locations(
     *,
     db_path: Path | str = DEFAULT_DB_PATH,
     audit_logger: AuditLogger | None = None,
+    location_aliases: dict[str, str] | None = None,
 ) -> LocationComparisonResult:
     """Compare revenue, orders, expenses, labour cost, and operating profit across authorised locations."""
     _validate_date_range(start_date, end_date)
@@ -330,6 +335,7 @@ def compare_locations(
         action="compare_locations",
         min_locations=2,
         audit_logger=audit_logger,
+        location_aliases=location_aliases,
     )
     ph = _in_placeholders(len(locs))
     sql = f"""

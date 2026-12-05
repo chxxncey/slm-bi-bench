@@ -33,6 +33,13 @@ An independent applied AI engineering research project evaluating whether locall
 
 ![Accuracy vs Peak Memory](results/figures/accuracy_vs_memory.png)
 
+### v2 Highlights — Real-World POS Validation (692k Orders, 1.45M Line Items) & 2×2 Robustness
+
+- **Real-World External Validation (`appwich_test`, 10 untruncated stores, 310 menu items):** Free-form Text-to-SQL collapsed (`0.5B`: **1.25%**, `1.5B`: **8.75%**, `Coder-1.5B`: **15.00%**), while **Tool-Validated (D)** stayed strong (**58.75%**, **87.50%**, **83.75%**; `+57.5 to +78.8 pp`, exact McNemar `p ≤ 2.84 × 10⁻¹⁴`, `0.0%` schema/execution errors, `0/60` unauthorised data disclosures).
+- **Ablation & Non-LLM Baseline:** Grammar-constrained JSON-schema decoding (`D1`) drove **100% of the C → D accuracy jump** on `0.5B` (`42.5% → 67.5%`). A zero-LLM `rule_based` baseline won formal queries (`95–97.5%` in 9–22 ms) but crashed **−53.9 pp** on colloquial slang (`46.15%`, 14.3% halluc.), where **Arm D (`61.54%`)** and **Architecture E (`all-minilm` semantic tool routing, `69.23%`)** outperformed rules with **0.0% hallucination**.
+
+![Real-World POS Validation and 2x2 Crossover](results/figures/v2_real_world_and_2x2.png)
+
 ## Project Documentation
 
 - [research/report.md](research/report.md) — Full technical research report, failure analysis, and limitations.

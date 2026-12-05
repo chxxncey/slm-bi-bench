@@ -19,6 +19,8 @@ data/raw/*.csv
 data/raw_seed101/
 data/processed/*.parquet
 data/processed/*.csv
+research/Sandwich Part 2/
+research/Sandwich Analytics*/
 
 # Logs & cache
 .pytest_cache/

@@ -20,9 +20,17 @@ import duckdb
 
 from experiments.metrics import ArchitectureSummary, grade_response, summarise_grades
 from src.architectures.direct_llm import run_direct_llm
+from src.architectures.rule_based import run_rule_based
+from src.architectures.semantic_tool_router import run_semantic_tool_router
 from src.architectures.text_to_sql import run_text_to_sql
-from src.architectures.tool_augmented import run_tool_augmented, run_tool_validated
+from src.architectures.tool_augmented import (
+    run_ablation_d1_schema_only,
+    run_ablation_d2_schema_semantic,
+    run_tool_augmented,
+    run_tool_validated,
+)
 from src.database import DEFAULT_DB_PATH
+from src.dataset_config import DATASET_REGISTRY, DatasetConfig, SYNTHETIC_UK_CONFIG
 from src.inference import LLMClient, OllamaClient
 from src.permissions import AuditLogger, UserContext, load_user_context
 from src.validation import ArchitectureResponse
@@ -35,11 +43,15 @@ ARCH_RUNNERS: dict[str, Callable[..., ArchitectureResponse]] = {
     "text_to_sql": run_text_to_sql,
     "tool_augmented": run_tool_augmented,
     "tool_validated": run_tool_validated,
+    "semantic_tool_router": run_semantic_tool_router,
+    "rule_based": run_rule_based,
+    "ablation_d1_schema_only": run_ablation_d1_schema_only,
+    "ablation_d2_schema_semantic": run_ablation_d2_schema_semantic,
 }
 
 
 def load_split(split: str, benchmark_dir: Path = BENCHMARK_DIR) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Load (questions, ground_truth) for 'dev' or 'test' split."""
+    """Load (questions, ground_truth) for 'dev', 'test', or 'appwich_test' split."""
     if split == "dev":
         dev = json.loads((benchmark_dir / "development.json").read_text(encoding="utf-8"))
         return dev, dev
@@ -47,7 +59,11 @@ def load_split(split: str, benchmark_dir: Path = BENCHMARK_DIR) -> tuple[list[di
         questions = json.loads((benchmark_dir / "questions.json").read_text(encoding="utf-8"))
         truths = json.loads((benchmark_dir / "ground_truth.json").read_text(encoding="utf-8"))
         return questions, truths
-    raise ValueError(f"Unsupported split: {split!r}. Use 'dev' or 'test'.")
+    if split == "appwich_test":
+        questions = json.loads((benchmark_dir / "appwich_questions.json").read_text(encoding="utf-8"))
+        truths = json.loads((benchmark_dir / "appwich_ground_truth.json").read_text(encoding="utf-8"))
+        return questions, truths
+    raise ValueError(f"Unsupported split: {split!r}. Use 'dev', 'test', or 'appwich_test'.")
 
 
 def run_benchmark(
@@ -55,13 +71,15 @@ def run_benchmark(
     *,
     architectures: list[str],
     split: str = "dev",
-    db_path: Path | str = DEFAULT_DB_PATH,
+    db_path: Path | str | None = None,
+    dataset_config: DatasetConfig = SYNTHETIC_UK_CONFIG,
     benchmark_dir: Path = BENCHMARK_DIR,
     output_dir: Path = RESULTS_RAW_DIR,
     limit: int | None = None,
 ) -> dict[str, Any]:
-    """Run selected architectures on HospitalityBench and persist raw traces + summary."""
+    """Run selected architectures on HospitalityBench or AppWichBench and persist raw traces + summary."""
     output_dir.mkdir(parents=True, exist_ok=True)
+    effective_db = db_path if db_path is not None else dataset_config.db_path
     questions, truths = load_split(split, benchmark_dir)
     if limit is not None:
         questions = questions[:limit]
@@ -71,7 +89,7 @@ def run_benchmark(
     for q in questions:
         uid = q["user_id"]
         if uid not in user_cache:
-            user_cache[uid] = load_user_context(uid, db_path)
+            user_cache[uid] = load_user_context(uid, effective_db)
 
     # Cold-start warmup probe (measured separately from warm benchmark runs)
     t0 = time.perf_counter()
@@ -92,12 +110,17 @@ def run_benchmark(
         with trace_path.open("w", encoding="utf-8") as fh:
             for q, t in zip(questions, truths):
                 user = user_cache[q["user_id"]]
+                kwargs: dict[str, Any] = {
+                    "db_path": effective_db,
+                    "audit_logger": audit_logger,
+                }
+                if arch != "direct_llm":
+                    kwargs["dataset_config"] = dataset_config
                 resp = runner(
                     q["question"],
                     user,
                     client,
-                    db_path=db_path,
-                    audit_logger=audit_logger,
+                    **kwargs,
                 )
                 grade = grade_response(t, resp)
                 grades.append(grade)
@@ -162,7 +185,8 @@ def main() -> None:
         default=["direct_llm", "text_to_sql", "tool_augmented", "tool_validated"],
         choices=list(ARCH_RUNNERS.keys()),
     )
-    parser.add_argument("--split", choices=["dev", "test"], default="dev")
+    parser.add_argument("--split", choices=["dev", "test", "appwich_test"], default="dev")
+    parser.add_argument("--dataset", choices=list(DATASET_REGISTRY.keys()), default="synthetic_uk")
     parser.add_argument("--num-ctx", type=int, default=4096)
     parser.add_argument("--limit", type=int, default=None, help="Optional cap on number of questions for smoke tests")
     args = parser.parse_args()
@@ -172,6 +196,7 @@ def main() -> None:
         client,
         architectures=args.architectures,
         split=args.split,
+        dataset_config=DATASET_REGISTRY[args.dataset],
         limit=args.limit,
     )
     print(json.dumps(result["summaries"], indent=2))

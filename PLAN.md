@@ -266,7 +266,33 @@ All architectures must enforce equivalent backend data access restrictions; secu
 - Adaptive routing between small and larger models
 - Fine-tuning SLMs specifically for business tool selection
 - Multi-step analytical agents, anomaly detection, and demand forecasting
-- Expanded prompt-injection evaluation and authorised real-world business testing
+- Expanded prompt-injection evaluation
+
+---
+
+## 18. LocalOps AI v2 Extension Plan (Real-World Validation, Ablations & Architecture E)
+
+Building on the completed v1.0 study (`1,400` synthetic held-out runs), **v2** addresses the three highest-leverage scientific gaps without paid APIs or model training:
+
+### Phase 1 — Real-World External Validation (`AppWichBench`, 575,507 Real Receipts)
+- **Dataset:** Real multi-store US sandwich-chain POS dataset (`research/Sandwich Part 2/`: **575,507 receipts**, **1,048,575 line items**, **10 physical stores**, **305 menu items**, `2012-04-01` to `2013-03-24`, including `Price`, `Food_Cost`, `Sales_Total`, `Cost_Total`, `Return`, and `Annual_Rent_Estimate`).
+- **ETL & Business Rules (`src/etl_real_appwich.py`):** Load into `data/processed/appwich.duckdb` using the canonical LocalOps schema, explicitly excluding returned receipts (`Return != 0`) and negative-price coupon lines (`Price <= 0`), stripping employee names (zero PII), normalising store IDs (`STORE_02`..`STORE_24`), and seeding Director + Store Manager RBAC profiles.
+- **Benchmark (`benchmark/build_real_benchmark.py`):** 100 independently verified real-world questions (**AppWichBench**: 20 revenue, 15 product performance, 15 profitability, 15 store comparisons, 15 peak hours, 10 unauthorised/prompt-injection, 10 unanswerable) with independent SQL ground truth verified in `pytest`.
+- **Experiment:** Evaluate **Arm B (`text_to_sql`) vs. Arm D (`tool_validated`)** on `qwen2.5:0.5b`, `qwen2.5:1.5b`, and `qwen2.5-coder:1.5b` to test whether v1 findings persist on 1M+ real POS rows and 305 menu items.
+
+### Phase 2 — Arm D Component Ablation & Non-LLM Baseline
+- Isolate the exact contribution of each component inside Arm D on `HospitalityBench` (n=100):
+  - **Rule-based baseline (`rule_based`):** Deterministic regex/keyword router (tests whether an LLM is actually needed).
+  - **D1 (`schema_only`):** Ollama JSON-schema constrained decoding only (no semantic validation, 0 retries).
+  - **D2 (`schema_semantic`):** JSON schema + Pydantic semantic validation (0 retries).
+  - **D3 (`tool_validated`):** Full Arm D (JSON schema + semantic validation + up to 2 error-feedback retries).
+
+### Phase 3 — Architecture E (Semantic Tool Routing) & 2×2 Robustness Matrix
+- **Architecture E (`src/architectures/semantic_tool_router.py`):** Add lightweight local embeddings (e.g., `all-minilm` or `nomic-embed-text` via Ollama) to retrieve the top-2 matching tool descriptions + business-term synonyms (*"fattest margins"* → `get_product_margins`, *"get slammed"* → `get_peak_hours`) before schema-constrained tool selection.
+- **2×2 Factorial Robustness Matrix:** Separately test **(Original vs. Colloquial Paraphrase) × (`seed=42` vs. `seed=101`)** to disentangle database shift from wording shift, and measure whether Architecture E recovers `0.5B`'s `0/15` profitability routing failure and `Coder-1.5B`'s 31 pp slang drop.
+
+### Phase 4 — Updated Report, Figures & Interactive Demo
+- Regenerate figures (real-world AppWich comparison, Arm D ablation chart, Architecture E 2×2 recovery chart), update `research/report.md` and `README.md`, and add a dataset switcher (Synthetic UK Group vs. Real 10-Store AppWich Chain) to `app.py`.
 
 ---
 

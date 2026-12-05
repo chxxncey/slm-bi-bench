@@ -86,18 +86,21 @@ def compute_all_stats(model_slugs: list[str], split: str = "test") -> dict[str, 
                         d_out, outcomes_by_arch[baseline]
                     )
 
-    # Cross-model H3 test: 0.5B-D vs 1.5B-A and 1.5B-B
-    if (
-        (RESULTS_RAW / f"{split}_qwen2.5_0.5b_tool_validated.jsonl").exists()
-        and (RESULTS_RAW / f"{split}_qwen2.5_1.5b_text_to_sql.jsonl").exists()
-    ):
+    # Cross-model H3 test: 0.5B-D vs 1.5B-A and 1.5B-B (when available)
+    if (RESULTS_RAW / f"{split}_qwen2.5_0.5b_tool_validated.jsonl").exists():
         d05 = _load_supported_outcomes("qwen2.5_0.5b", "tool_validated", split)
-        a15 = _load_supported_outcomes("qwen2.5_1.5b", "direct_llm", split)
-        b15 = _load_supported_outcomes("qwen2.5_1.5b", "text_to_sql", split)
-        report["mcnemar_tests"]["H3_cross_model"] = {
-            "0.5B_D_vs_1.5B_direct_llm": exact_mcnemar_pvalue(d05, a15),
-            "0.5B_D_vs_1.5B_text_to_sql": exact_mcnemar_pvalue(d05, b15),
-        }
+        h3_tests: dict[str, Any] = {}
+        if (RESULTS_RAW / f"{split}_qwen2.5_1.5b_direct_llm.jsonl").exists():
+            a15 = _load_supported_outcomes("qwen2.5_1.5b", "direct_llm", split)
+            h3_tests["0.5B_D_vs_1.5B_direct_llm"] = exact_mcnemar_pvalue(d05, a15)
+        if (RESULTS_RAW / f"{split}_qwen2.5_1.5b_text_to_sql.jsonl").exists():
+            b15 = _load_supported_outcomes("qwen2.5_1.5b", "text_to_sql", split)
+            h3_tests["0.5B_D_vs_1.5B_text_to_sql"] = exact_mcnemar_pvalue(d05, b15)
+        if (RESULTS_RAW / f"{split}_qwen2.5-coder_1.5b_text_to_sql.jsonl").exists():
+            bc15 = _load_supported_outcomes("qwen2.5-coder_1.5b", "text_to_sql", split)
+            h3_tests["0.5B_D_vs_Coder1.5B_text_to_sql"] = exact_mcnemar_pvalue(d05, bc15)
+        if h3_tests:
+            report["mcnemar_tests"]["H3_cross_model"] = h3_tests
 
     out_path = RESULTS_RAW / f"{split}_statistics.json"
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

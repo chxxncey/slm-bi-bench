@@ -41,10 +41,21 @@
 - [x] Document limitations
 - [x] Summarise experimental findings
 
-## Days 8–10 — Publication & Demonstration
+## Days 8–10 — Publication & Demonstration (v1.0)
 - [x] Build simple Streamlit interface (`app.py`)
 - [x] Write technical research report (`research/report.md`)
 - [x] Complete GitHub documentation (`README.md`, reproduction instructions)
 - [ ] Record demonstration video
 - [ ] Publish LinkedIn research post
 - [ ] Update CV with measured experimental results
+
+---
+
+## v2 — Real-World External Validation, Ablations & Architecture E
+- [x] **Phase 0 (Data Audit):** Forensic Phase 0 audit & reproducible `research/data_quality_report.md` (caught Excel truncation in `Sandwich Part 2`, switched to untruncated 25-location 2012 Stores `0–9` cohort)
+- [x] **Phase 1 (Real POS Data):** Build `src/etl_real_appwich.py` to load 692,809 real orders / 1,445,759 items into `data/processed/appwich.duckdb` with pytest verification
+- [x] **Phase 1 (AppWichBench):** Build `benchmark/build_real_benchmark.py` (100 real-world questions + independent SQL ground truth)
+- [x] **Phase 1 (Experiments):** Run Arm B vs. Arm D on `appwich.duckdb` (`0.5b`, `1.5b`, `coder:1.5b`) with McNemar tests & 95% CIs
+- [x] **Phase 2 (Ablations):** Run Arm D component ablation (`rule_based`, `D1 schema-only`, `D2 schema+semantic`, `D3 full`)
+- [x] **Phase 3 (Architecture E):** Implement local embedding semantic tool routing + 2×2 robustness matrix (Original vs. Paraphrase × `seed=42` vs. `seed=101`)
+- [x] **Phase 4 (Synthesis):** Regenerate v2 figures, update `research/report.md`, `README.md`, and `app.py` dataset switcher

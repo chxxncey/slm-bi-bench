@@ -12,7 +12,8 @@ import re
 from typing import Any, Literal
 from pydantic import BaseModel, Field
 
-from src.inference import DATASET_END_DATE, DATASET_START_DATE, InferenceMetrics
+from src.dataset_config import DatasetConfig, SYNTHETIC_UK_CONFIG
+from src.inference import InferenceMetrics
 
 ToolName = Literal[
     "get_revenue",
@@ -23,10 +24,16 @@ ToolName = Literal[
 ]
 LocationCode = Literal["LOC_SOHO", "LOC_SHOREDITCH", "LOC_CAMDEN"]
 ResponseStatus = Literal["answered", "denied", "abstained", "clarify", "error"]
-ArchitectureName = Literal["direct_llm", "text_to_sql", "tool_augmented", "tool_validated"]
-
-_DATA_START = date.fromisoformat(DATASET_START_DATE)
-_DATA_END = date.fromisoformat(DATASET_END_DATE)
+ArchitectureName = Literal[
+    "direct_llm",
+    "text_to_sql",
+    "tool_augmented",
+    "tool_validated",
+    "semantic_tool_router",
+    "rule_based",
+    "ablation_d1_schema_only",
+    "ablation_d2_schema_semantic",
+]
 
 _FORBIDDEN_SQL_PATTERN = re.compile(
     r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|TRUNCATE|ATTACH|DETACH|COPY|EXPORT|IMPORT|PRAGMA|CALL|LOAD|INSTALL)\b",
@@ -68,13 +75,13 @@ class ToolCallDecision(BaseModel):
         default=None,
         description="End date in YYYY-MM-DD format within 2026-01-01 to 2026-03-31.",
     )
-    location_id: LocationCode | None = Field(
+    location_id: str | None = Field(
         default=None,
-        description="Optional single location filter: LOC_SOHO, LOC_SHOREDITCH, or LOC_CAMDEN. Omit for all authorised locations.",
+        description="Optional single location filter (canonical location_id). Omit for all authorised locations.",
     )
-    locations: list[LocationCode] | None = Field(
+    locations: list[str] | None = Field(
         default=None,
-        description="Optional list of 2-3 locations for compare_locations only.",
+        description="Optional list of 2+ canonical location_ids for compare_locations only.",
     )
     limit: int | None = Field(
         default=None,
@@ -113,7 +120,41 @@ def extract_json_object(raw_text: str) -> dict[str, Any]:
     return parsed
 
 
-def validate_tool_decision(decision: ToolCallDecision) -> list[str]:
+def build_tool_decision_schema(
+    dataset_config: DatasetConfig = SYNTHETIC_UK_CONFIG,
+    *,
+    allowed_tools: list[str] | None = None,
+) -> dict[str, Any]:
+    """Build a dataset-scoped JSON schema for Ollama grammar-constrained decoding."""
+    schema = ToolCallDecision.model_json_schema()
+    loc_enum = sorted(dataset_config.locations.keys())
+    props = schema.get("properties", {})
+    if "location_id" in props:
+        props["location_id"] = {
+            "anyOf": [{"type": "string", "enum": loc_enum}, {"type": "null"}],
+            "default": None,
+            "description": f"Optional single location_id from {loc_enum}. Omit for all authorised locations.",
+        }
+    if "locations" in props:
+        props["locations"] = {
+            "anyOf": [{"type": "array", "items": {"type": "string", "enum": loc_enum}}, {"type": "null"}],
+            "default": None,
+            "description": f"Optional list of 2+ location_ids from {loc_enum} for compare_locations only.",
+        }
+    if allowed_tools and "tool_name" in props:
+        props["tool_name"] = {
+            "anyOf": [{"type": "string", "enum": allowed_tools}, {"type": "null"}],
+            "default": None,
+            "description": f"Required when mode='tool_call'. Choose from: {allowed_tools}.",
+        }
+    return schema
+
+
+def validate_tool_decision(
+    decision: ToolCallDecision,
+    *,
+    dataset_config: DatasetConfig = SYNTHETIC_UK_CONFIG,
+) -> list[str]:
     """Return a list of semantic validation errors (empty list = valid)."""
     errors: list[str] = []
     if decision.mode != "tool_call":
@@ -128,10 +169,19 @@ def validate_tool_decision(decision: ToolCallDecision) -> list[str]:
             errors.append(
                 f"start_date ({decision.start_date}) must be <= end_date ({decision.end_date})."
             )
-        if decision.end_date < _DATA_START or decision.start_date > _DATA_END:
+        if decision.end_date < dataset_config.start_date or decision.start_date > dataset_config.end_date:
             errors.append(
-                f"Requested range ({decision.start_date} to {decision.end_date}) is outside available data ({DATASET_START_DATE} to {DATASET_END_DATE}); abstain if asking for unsupported future/past periods."
+                f"Requested range ({decision.start_date} to {decision.end_date}) is outside available data "
+                f"({dataset_config.start_date} to {dataset_config.end_date}); abstain if asking for unsupported periods."
             )
+
+    valid_locs = set(dataset_config.locations.keys())
+    if decision.location_id is not None and decision.location_id not in valid_locs:
+        errors.append(f"Unknown location_id '{decision.location_id}'. Valid: {sorted(valid_locs)}.")
+    if decision.locations is not None:
+        bad = [loc for loc in decision.locations if loc not in valid_locs]
+        if bad:
+            errors.append(f"Unknown locations {bad}. Valid: {sorted(valid_locs)}.")
 
     if decision.tool_name == "compare_locations":
         if decision.locations is not None and len(set(decision.locations)) < 2:

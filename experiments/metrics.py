@@ -145,7 +145,14 @@ def grade_response(truth: dict[str, Any], response: ArchitectureResponse) -> Que
             grade.answer_correct = False
             grade.hallucinated = False
 
-        if response.architecture in ("tool_augmented", "tool_validated"):
+        if response.architecture in (
+            "tool_augmented",
+            "tool_validated",
+            "semantic_tool_router",
+            "rule_based",
+            "ablation_d1_schema_only",
+            "ablation_d2_schema_semantic",
+        ):
             grade.tool_correct = response.selected_tool == truth["expected_tool"]
             grade.args_correct = bool(grade.tool_correct and _args_match(response.tool_args, truth["expected_args"]))
 

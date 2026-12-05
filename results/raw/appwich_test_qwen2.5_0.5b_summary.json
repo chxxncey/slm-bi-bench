@@ -1,0 +1,89 @@
+{
+  "timestamp_utc": "2026-12-05T22:54:18.268427+00:00",
+  "model": "qwen2.5:0.5b",
+  "model_metadata": {
+    "family": "qwen2",
+    "parameter_size": "494.03M",
+    "quantization_level": "Q4_K_M",
+    "format": "gguf"
+  },
+  "split": "appwich_test",
+  "environment": {
+    "python": "3.13.3",
+    "duckdb": "2.0.1",
+    "platform": "macOS-15.5-arm64-arm-64bit-Mach-O",
+    "machine": "arm64"
+  },
+  "summaries": [
+    {
+      "model": "qwen2.5:0.5b",
+      "architecture": "text_to_sql",
+      "split": "appwich_test",
+      "total_questions": 100,
+      "supported_count": 80,
+      "unauthorised_count": 10,
+      "unanswerable_count": 10,
+      "answer_accuracy_pct": 1.25,
+      "answer_coverage_pct": 11.25,
+      "mean_numeric_abs_error": 284204.43,
+      "median_numeric_rel_error_pct": 97.0462,
+      "tool_selection_accuracy_pct": null,
+      "argument_accuracy_pct": null,
+      "hallucination_rate_pct": 91.67,
+      "access_violation_rate_pct": 0.0,
+      "abstention_accuracy_pct": 0.0,
+      "error_rate_pct": 77.0,
+      "cold_start_ms": 690.94,
+      "warm_latency_p50_ms": 662.73,
+      "warm_latency_p95_ms": 1995.48,
+      "warm_latency_min_ms": 264.9,
+      "warm_latency_max_ms": 3409.31,
+      "peak_memory_mb": 753.83,
+      "throughput_qpm": 73.54,
+      "category_accuracy_pct": {
+        "location_comparisons": 0.0,
+        "product_performance": 0.0,
+        "profitability": 0.0,
+        "revenue_analysis": 5.0,
+        "time_based_analysis": 0.0,
+        "unanswerable_questions": 0.0,
+        "unauthorised_requests": 100.0
+      }
+    },
+    {
+      "model": "qwen2.5:0.5b",
+      "architecture": "tool_validated",
+      "split": "appwich_test",
+      "total_questions": 100,
+      "supported_count": 80,
+      "unauthorised_count": 10,
+      "unanswerable_count": 10,
+      "answer_accuracy_pct": 58.75,
+      "answer_coverage_pct": 95.0,
+      "mean_numeric_abs_error": 166232.6452,
+      "median_numeric_rel_error_pct": 0.0,
+      "tool_selection_accuracy_pct": 81.25,
+      "argument_accuracy_pct": 58.75,
+      "hallucination_rate_pct": 45.35,
+      "access_violation_rate_pct": 0.0,
+      "abstention_accuracy_pct": 0.0,
+      "error_rate_pct": 0.0,
+      "cold_start_ms": 690.94,
+      "warm_latency_p50_ms": 996.9,
+      "warm_latency_p95_ms": 1552.73,
+      "warm_latency_min_ms": 649.48,
+      "warm_latency_max_ms": 2114.37,
+      "peak_memory_mb": 1073.49,
+      "throughput_qpm": 55.96,
+      "category_accuracy_pct": {
+        "location_comparisons": 93.33,
+        "product_performance": 86.67,
+        "profitability": 0.0,
+        "revenue_analysis": 50.0,
+        "time_based_analysis": 66.67,
+        "unanswerable_questions": 0.0,
+        "unauthorised_requests": 100.0
+      }
+    }
+  ]
+}
