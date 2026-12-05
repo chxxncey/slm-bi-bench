@@ -1,8 +1,10 @@
 # LocalOps AI
 
-**Resource-Efficient and Privacy-Aware Business Intelligence Using Small Language Models**
+**Beyond Model Size: An Empirical Evaluation of Small Language Models and Deterministic Rules for Resource-Efficient Business Intelligence**
 
-An independent applied AI engineering research project evaluating whether locally deployed sub-billion-parameter language models (Qwen2.5 via Ollama on Apple Silicon, 16GB unified memory, £0 cloud cost), when augmented with deterministic analytical tools and backend-enforced RBAC, can deliver reliable hospitality business intelligence.
+*Evidence from Synthetic Benchmarks and 1.45 Million Real-World Hospitality Transaction Line Items*
+
+An independent applied AI engineering research project evaluating whether locally deployed 4-bit quantized small language models (`Qwen2.5` 0.5B–3B & `Qwen2.5-Coder-1.5B` via Ollama on Apple MacBook M4, 16 GB unified memory, £0 cloud cost), when paired with deterministic analytical tools, grammar-constrained decoding, semantic validation, and backend RBAC, can deliver reliable hospitality business intelligence—and precisely where deterministic rules still beat LLMs.
 
 ## Research Question
 
@@ -98,20 +100,22 @@ An independent applied AI engineering research project evaluating whether locall
    ```bash
    ollama pull qwen2.5:0.5b
    ollama pull qwen2.5:1.5b
-   # Optional extended experiments:
-   # ollama pull qwen2.5:3b
-   # ollama pull qwen2.5:7b
+   ollama pull qwen2.5:3b
+   ollama pull qwen2.5-coder:1.5b
+   ollama pull all-minilm
    ```
 
-3. **Reproduce the data, benchmark, and figures**
+3. **Reproduce v1 synthetic & v2 real-world benchmarks, ablations, and figures**
    ```bash
    pytest -v
-   PYTHONPATH=. python data/generate_data.py
-   PYTHONPATH=. python src/preprocessing.py
+   PYTHONPATH=. python data/generate_data.py && PYTHONPATH=. python src/preprocessing.py
    PYTHONPATH=. python benchmark/build_benchmark.py
-   PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5:0.5b --split test
-   PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5:1.5b --split test
-   PYTHONPATH=. python experiments/plot_results.py
+   PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5-coder:1.5b --architectures text_to_sql tool_validated --split test
+   # Optional v2 real POS validation (requires local Sandwich Analytics CSVs):
+   PYTHONPATH=. python src/etl_real_appwich.py && PYTHONPATH=. python benchmark/build_real_benchmark.py
+   PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5:1.5b --dataset appwich_real --split appwich_test --architectures text_to_sql tool_validated
+   PYTHONPATH=. python experiments/run_robustness_2x2.py --model qwen2.5-coder:1.5b
+   PYTHONPATH=. python experiments/stats.py && PYTHONPATH=. python experiments/plot_results.py
    ```
 
 4. **Launch the interactive Streamlit demo**
