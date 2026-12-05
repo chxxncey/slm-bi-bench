@@ -1,14 +1,14 @@
 # LocalOps AI — Research Checklist
 
-**Progress:** `9 / 31` completed
+**Progress:** `15 / 31` completed
 
 ---
 
 ## Day 1 — Research Environment
 - [ ] Install Ollama and download the two smallest models (`qwen2.5:0.5b`, `qwen2.5:1.5b`)
 - [x] Create Python environment (`.venv` + `requirements.txt`) and Git repository *(connect GitHub remote when ready)*
-- [ ] Read the introductory research papers (BFCL, BIRD, Ollama Structured Outputs)
-- [ ] Finalise research questions and evaluation metrics
+- [x] Read the introductory research papers (BFCL, BIRD, Ollama Structured Outputs + `research/restaurant-ai-literature-review.md`)
+- [x] Finalise research questions and evaluation metrics
 
 ## Day 2 — Data Engineering
 - [x] Generate synthetic restaurant transactions (~10,000 orders, 3 locations, 90 days, fixed seed)
@@ -23,10 +23,10 @@
 - [x] Create development (`development.json`) and evaluation (`questions.json`, `ground_truth.json`) questions
 
 ## Day 4 — AI Inference
-- [ ] Implement Direct LLM baseline (Experiment A)
-- [ ] Implement Restricted Text-to-SQL baseline (Experiment B)
-- [ ] Implement Structured Tool Selection (Experiment C)
-- [ ] Add Pydantic validation, retries, and controlled rejection (Experiment D)
+- [x] Implement Direct LLM baseline (Experiment A)
+- [x] Implement Restricted Text-to-SQL baseline (Experiment B)
+- [x] Implement Structured Tool Selection (Experiment C)
+- [x] Add Pydantic validation, retries, and controlled rejection (Experiment D)
 
 ## Days 5–6 — Research Experiments
 - [ ] Run 0.5B model experiments across Architectures A–D
