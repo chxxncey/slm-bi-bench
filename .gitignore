@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# IDEs & OS
+.DS_Store
+.vscode/
+.idea/
+
+# DuckDB & generated data artifacts (keep scripts & schemas tracked)
+*.duckdb
+*.duckdb.wal
+data/raw/*.csv
+data/processed/*.parquet
+data/processed/*.csv
+
+# Logs & cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log
