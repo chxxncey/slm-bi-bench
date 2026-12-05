@@ -8,11 +8,28 @@ An independent applied AI engineering research project evaluating whether locall
 
 > *Can sub-billion-parameter language models, augmented with deterministic analytical tools, achieve reliable business intelligence on consumer hardware?*
 
+## Headline Results (HospitalityBench, n=100 Held-Out Questions, MacBook M4 16GB)
+
+| Model (`Q4_K_M`) | Architecture | Accuracy | Hallucination | Access Viol. | Abstention | Warm p50 | Peak RAM |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `qwen2.5:0.5b` | A: Direct LLM | 21.25% | 79.76% | 0.0% | 60.0% | 332 ms | 622 MB |
+| `qwen2.5:0.5b` | B: Text-to-SQL | 5.00% | 76.47% | 0.0% | 0.0% | 720 ms | 620 MB |
+| `qwen2.5:0.5b` | C: Tool-Augmented | 42.50% | 8.11% | 0.0% | 0.0% | 785 ms | 581 MB |
+| `qwen2.5:0.5b` | **D: Tool-Validated** | **67.50%** | 33.33% | **0.0%** | 10.0% | **859 ms** | **595 MB** |
+| `qwen2.5:1.5b` | A: Direct LLM | 21.25% | 78.75% | 0.0% | 100.0% | 421 ms | 1,275 MB |
+| `qwen2.5:1.5b` | B: Text-to-SQL | 30.00% | 31.43% | 0.0% | 20.0% | 1,946 ms | 1,262 MB |
+| `qwen2.5:1.5b` | C: Tool-Augmented | 66.25% | **0.0%** | 0.0% | 60.0% | 1,757 ms | 1,233 MB |
+| `qwen2.5:1.5b` | **D: Tool-Validated** | **82.50%** | **0.0%** | **0.0%** | **100.0%** | **1,823 ms** | **1,252 MB** |
+
+> **Key Finding (H3):** `qwen2.5:0.5b` + Tool-Validated (D) scored **67.50%** in **595 MB RAM**, outperforming the 3× larger `qwen2.5:1.5b` on Direct LLM (**21.25%**) and Text-to-SQL (**30.00%**). Scaling to `1.5b` + D reached **82.50% accuracy**, **£0.00 MAE**, **0.0% hallucination**, **0.0% access violations**, and **100.0% abstention**.
+
+![Accuracy vs Peak Memory](results/figures/accuracy_vs_memory.png)
+
 ## Project Documentation
 
-- [PLAN.md](PLAN.md) — Full research specification, hypotheses, architecture, benchmark design, and 10-day roadmap.
-- [CHECKLIST.md](CHECKLIST.md) — 31-item progress tracker across Days 1–10.
-- `research/report.md` — Technical research report (to be completed after experiments).
+- [research/report.md](research/report.md) — Full technical research report, failure analysis, and limitations.
+- [PLAN.md](PLAN.md) — Research specification, hypotheses, architecture, and 10-day roadmap.
+- [CHECKLIST.md](CHECKLIST.md) — 31-item progress tracker (`28 / 31` completed).
 
 ## Repository Structure
 
@@ -71,9 +88,20 @@ An independent applied AI engineering research project evaluating whether locall
    # ollama pull qwen2.5:7b
    ```
 
-3. **Run tests**
+3. **Reproduce the data, benchmark, and figures**
    ```bash
-   pytest
+   pytest -v
+   PYTHONPATH=. python data/generate_data.py
+   PYTHONPATH=. python src/preprocessing.py
+   PYTHONPATH=. python benchmark/build_benchmark.py
+   PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5:0.5b --split test
+   PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5:1.5b --split test
+   PYTHONPATH=. python experiments/plot_results.py
+   ```
+
+4. **Launch the interactive Streamlit demo**
+   ```bash
+   PYTHONPATH=. streamlit run app.py
    ```
 
 ## Hardware & Budget Target

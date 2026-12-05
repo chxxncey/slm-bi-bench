@@ -94,6 +94,13 @@ def test_text_to_sql_scoped_views_physically_isolate_manager_data() -> None:
     assert [r[0] for r in dir_rows] == ["LOC_CAMDEN", "LOC_SHOREDITCH", "LOC_SOHO"]
 
 
+def test_text_to_sql_interrupts_runaway_cartesian_query() -> None:
+    director = load_user_context("dir_alice", DB_PATH)
+    runaway_sql = "SELECT COUNT(*) FROM orders a CROSS JOIN orders b CROSS JOIN orders c"
+    with pytest.raises(TimeoutError, match="timed out"):
+        _execute_scoped_sql(runaway_sql, director, DB_PATH, timeout_s=0.2)
+
+
 def test_text_to_sql_end_to_end_and_rbac_block() -> None:
     director = load_user_context("dir_alice", DB_PATH)
     sql = (

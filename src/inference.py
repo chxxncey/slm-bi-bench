@@ -103,17 +103,21 @@ class OllamaClient:
         prompt_tokens = int(getattr(resp, "prompt_eval_count", 0) or 0)
         completion_tokens = int(getattr(resp, "eval_count", 0) or 0)
 
-        # Include Ollama server RSS if running locally so memory reflects actual inference footprint
-        ollama_rss = 0
-        for p in psutil.process_iter(["name", "memory_info"]):
-            try:
-                name = (p.info["name"] or "").lower()
-                if "ollama" in name and p.info["memory_info"] is not None:
-                    ollama_rss += p.info["memory_info"].rss
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
+        # Query Ollama /api/ps for the exact loaded model unified-memory footprint (bytes)
+        model_mem_bytes = 0
+        try:
+            ps_resp = ollama.ps()
+            loaded_models = getattr(ps_resp, "models", None) or []
+            for m in loaded_models:
+                m_name = str(getattr(m, "name", "") or getattr(m, "model", ""))
+                if self.model in m_name or m_name in self.model:
+                    size_b = int(getattr(m, "size", 0) or 0)
+                    vram_b = int(getattr(m, "size_vram", 0) or 0)
+                    model_mem_bytes += max(size_b, vram_b)
+        except Exception:  # noqa: BLE001
+            pass
 
-        peak_mb = round((max(rss_before, rss_after) + ollama_rss) / (1024 * 1024), 2)
+        peak_mb = round((max(rss_before, rss_after) + model_mem_bytes) / (1024 * 1024), 2)
         metrics = InferenceMetrics(
             model=self.model,
             prompt_tokens=prompt_tokens,

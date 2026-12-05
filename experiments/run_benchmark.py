@@ -117,9 +117,28 @@ def run_benchmark(
         )
         summaries.append(summary)
 
+    # Capture exact Ollama model metadata (quantisation, parameter size, family) if available
+    model_meta: dict[str, Any] = {}
+    if isinstance(client, OllamaClient):
+        try:
+            import ollama
+
+            info = ollama.show(client.model)
+            details = getattr(info, "details", None)
+            if details is not None:
+                model_meta = {
+                    "family": getattr(details, "family", None),
+                    "parameter_size": getattr(details, "parameter_size", None),
+                    "quantization_level": getattr(details, "quantization_level", None),
+                    "format": getattr(details, "format", None),
+                }
+        except Exception:  # noqa: BLE001
+            pass
+
     payload = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "model": client.model,
+        "model_metadata": model_meta,
         "split": split,
         "environment": {
             "python": sys.version.split()[0],

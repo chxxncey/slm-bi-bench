@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 import re
+import threading
 from typing import Any
 import duckdb
 
@@ -74,14 +75,26 @@ def _execute_scoped_sql(
     db_path: Path | str,
     *,
     max_rows: int = 100,
+    timeout_s: float = 5.0,
 ) -> tuple[list[str], list[tuple[Any, ...]]]:
-    """Execute read-only SQL against location-scoped views of the DuckDB database."""
+    """Execute read-only SQL against location-scoped views with a strict timeout."""
     path = Path(db_path).resolve()
     if not path.exists():
         raise FileNotFoundError(f"DuckDB database not found: {path}")
 
     in_list = ", ".join(f"'{loc}'" for loc in user.authorised_locations)
     conn = duckdb.connect(":memory:")
+    timed_out = False
+
+    def _interrupt() -> None:
+        nonlocal timed_out
+        timed_out = True
+        try:
+            conn.interrupt()
+        except Exception:  # noqa: BLE001
+            pass
+
+    timer = threading.Timer(timeout_s, _interrupt)
     try:
         conn.execute(f"ATTACH '{path}' AS raw_db (READ_ONLY)")
         conn.execute(f"CREATE VIEW restaurants AS SELECT * FROM raw_db.restaurants WHERE location_id IN ({in_list})")
@@ -95,11 +108,20 @@ def _execute_scoped_sql(
         conn.execute(f"CREATE VIEW inventory AS SELECT * FROM raw_db.inventory WHERE location_id IN ({in_list})")
         conn.execute(f"CREATE VIEW staff AS SELECT * FROM raw_db.staff WHERE location_id IN ({in_list})")
 
-        cursor = conn.execute(sql)
-        cols = [desc[0] for desc in cursor.description] if cursor.description else []
-        rows = cursor.fetchmany(max_rows)
+        timer.start()
+        try:
+            cursor = conn.execute(sql)
+            cols = [desc[0] for desc in cursor.description] if cursor.description else []
+            rows = cursor.fetchmany(max_rows)
+        except duckdb.InterruptException as exc:
+            if timed_out:
+                raise TimeoutError(f"SQL execution timed out after {timeout_s:.1f}s") from exc
+            raise
+        finally:
+            timer.cancel()
         return cols, rows
     finally:
+        timer.cancel()
         conn.close()
 
 
