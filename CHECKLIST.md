@@ -1,6 +1,6 @@
 # LocalOps AI — Research Checklist
 
-**Progress:** `1 / 31` completed
+**Progress:** `9 / 31` completed
 
 ---
 
@@ -11,16 +11,16 @@
 - [ ] Finalise research questions and evaluation metrics
 
 ## Day 2 — Data Engineering
-- [ ] Generate synthetic restaurant transactions (~10,000 orders, 3 locations, 90 days, fixed seed)
-- [ ] Create EPOS, accounting (Xero-style), and inventory CSV exports
-- [ ] Implement data cleaning and validation pipeline (Pandas ETL)
-- [ ] Import cleaned datasets into DuckDB
+- [x] Generate synthetic restaurant transactions (~10,000 orders, 3 locations, 90 days, fixed seed)
+- [x] Create EPOS, accounting (Xero-style), and inventory CSV exports
+- [x] Implement data cleaning and validation pipeline (Pandas ETL)
+- [x] Import cleaned datasets into DuckDB
 
 ## Day 3 — Analytical Engine
-- [ ] Implement five SQL analytical functions (`get_revenue`, `get_top_products`, `get_product_margins`, `get_peak_hours`, `compare_locations`)
-- [ ] Test numerical calculations independently (Pytest)
-- [ ] Implement Director and Manager permissions (backend RBAC + audit logging)
-- [ ] Create development (`development.json`) and evaluation (`questions.json`, `ground_truth.json`) questions
+- [x] Implement five SQL analytical functions (`get_revenue`, `get_top_products`, `get_product_margins`, `get_peak_hours`, `compare_locations`)
+- [x] Test numerical calculations independently (Pytest)
+- [x] Implement Director and Manager permissions (backend RBAC + audit logging)
+- [x] Create development (`development.json`) and evaluation (`questions.json`, `ground_truth.json`) questions
 
 ## Day 4 — AI Inference
 - [ ] Implement Direct LLM baseline (Experiment A)
