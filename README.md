@@ -27,9 +27,9 @@ An independent applied AI engineering research project evaluating whether locall
 | `qwen2.5-coder:1.5b` | B: Text-to-SQL | 53.75% [42.5–65.0] | 20.37% | 0.0% | 10.0% | 1,312 ms | 1,291 MB |
 | `qwen2.5-coder:1.5b` | **D: Tool-Validated** | **92.50%** [86.3–97.5] | **1.33%** | **0.0%** | **100.0%** | **1,121 ms** | **1,309 MB** |
 
-> **Headline Findings (1,400 held-out runs, paired McNemar `p < 10⁻⁶`):**
-> - **`qwen2.5:0.5b` + D** (**67.50%** @ 595 MB) outperformed **6× larger `qwen2.5:3b`** on Direct LLM (35.0%) and Text-to-SQL (11.25%).
-> - **`qwen2.5-coder:1.5b` + D** (**92.50%** @ 1,309 MB, 1.12 s p50, £0.00 MAE, 100% abstention, 0% access violations) outperformed both its own code-specialized Text-to-SQL arm (**53.75%**, `p = 4×10⁻⁸`) and **2× larger general `qwen2.5:3b` + D** (**88.75%** @ 2,206 MB, 2.39 s).
+> **Headline Findings (1,400 held-out runs, exact paired McNemar `p ≤ 6.04 × 10⁻⁷`):**
+> - **`qwen2.5:0.5b` + D** (**67.50%**, est. 595 MB footprint) outperformed **6× larger `qwen2.5:3b`** on Direct LLM (35.0%) and Text-to-SQL (11.25%).
+> - **`qwen2.5-coder:1.5b` + D** (**92.50%**, est. 1,309 MB footprint, 1.12 s p50, £0.00 MAE, 1.33% hallucination, 100% abstention, 0/140 observed unauthorised disclosures) outperformed both its own code-specialized Text-to-SQL arm (**53.75%**, `p = 3.67 × 10⁻⁸`) and **2× larger general `qwen2.5:3b` + D** (**88.75%**, est. 2,206 MB, 2.39 s).
 
 ![Accuracy vs Peak Memory](results/figures/accuracy_vs_memory.png)
 

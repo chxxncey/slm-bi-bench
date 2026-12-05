@@ -38,7 +38,13 @@ def exact_mcnemar_pvalue(a_correct: list[bool], b_correct: list[bool]) -> dict[s
         # Exact two-sided binomial p-value for Bin(n_disc, 0.5)
         tail = sum(math.comb(n_disc, i) * (0.5 ** n_disc) for i in range(k + 1))
         p_val = min(1.0, 2.0 * tail)
-    return {"a_only_correct": n10, "b_only_correct": n01, "discordant": n_disc, "p_value": round(p_val, 8)}
+    return {
+        "a_only_correct": n10,
+        "b_only_correct": n01,
+        "discordant": n_disc,
+        "p_value": p_val,
+        "p_value_sci": f"{p_val:.3e}",
+    }
 
 
 def _load_supported_outcomes(model_slug: str, arch: str, split: str = "test") -> list[bool]:
