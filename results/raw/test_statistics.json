@@ -1,0 +1,181 @@
+{
+  "split": "test",
+  "confidence_intervals": {
+    "qwen2.5_0.5b": {
+      "direct_llm": {
+        "n": 80,
+        "accuracy_pct": 21.25,
+        "ci95_low_pct": 12.5,
+        "ci95_high_pct": 31.25
+      },
+      "text_to_sql": {
+        "n": 80,
+        "accuracy_pct": 5.0,
+        "ci95_low_pct": 1.25,
+        "ci95_high_pct": 10.0
+      },
+      "tool_augmented": {
+        "n": 80,
+        "accuracy_pct": 42.5,
+        "ci95_low_pct": 31.25,
+        "ci95_high_pct": 53.75
+      },
+      "tool_validated": {
+        "n": 80,
+        "accuracy_pct": 67.5,
+        "ci95_low_pct": 57.47,
+        "ci95_high_pct": 77.5
+      }
+    },
+    "qwen2.5_1.5b": {
+      "direct_llm": {
+        "n": 80,
+        "accuracy_pct": 21.25,
+        "ci95_low_pct": 12.5,
+        "ci95_high_pct": 30.0
+      },
+      "text_to_sql": {
+        "n": 80,
+        "accuracy_pct": 30.0,
+        "ci95_low_pct": 20.0,
+        "ci95_high_pct": 40.0
+      },
+      "tool_augmented": {
+        "n": 80,
+        "accuracy_pct": 66.25,
+        "ci95_low_pct": 56.25,
+        "ci95_high_pct": 76.25
+      },
+      "tool_validated": {
+        "n": 80,
+        "accuracy_pct": 82.5,
+        "ci95_low_pct": 73.75,
+        "ci95_high_pct": 90.0
+      }
+    },
+    "qwen2.5_3b": {
+      "direct_llm": {
+        "n": 80,
+        "accuracy_pct": 35.0,
+        "ci95_low_pct": 25.0,
+        "ci95_high_pct": 46.25
+      },
+      "text_to_sql": {
+        "n": 80,
+        "accuracy_pct": 11.25,
+        "ci95_low_pct": 5.0,
+        "ci95_high_pct": 18.75
+      },
+      "tool_augmented": {
+        "n": 80,
+        "accuracy_pct": 63.75,
+        "ci95_low_pct": 52.5,
+        "ci95_high_pct": 75.0
+      },
+      "tool_validated": {
+        "n": 80,
+        "accuracy_pct": 88.75,
+        "ci95_low_pct": 81.25,
+        "ci95_high_pct": 95.0
+      }
+    },
+    "qwen2.5-coder_1.5b": {
+      "text_to_sql": {
+        "n": 80,
+        "accuracy_pct": 53.75,
+        "ci95_low_pct": 42.5,
+        "ci95_high_pct": 65.0
+      },
+      "tool_validated": {
+        "n": 80,
+        "accuracy_pct": 92.5,
+        "ci95_low_pct": 86.25,
+        "ci95_high_pct": 97.5
+      }
+    }
+  },
+  "mcnemar_tests": {
+    "qwen2.5_0.5b": {
+      "D_vs_direct_llm": {
+        "a_only_correct": 38,
+        "b_only_correct": 1,
+        "discordant": 39,
+        "p_value": 0.0
+      },
+      "D_vs_text_to_sql": {
+        "a_only_correct": 50,
+        "b_only_correct": 0,
+        "discordant": 50,
+        "p_value": 0.0
+      },
+      "D_vs_tool_augmented": {
+        "a_only_correct": 20,
+        "b_only_correct": 0,
+        "discordant": 20,
+        "p_value": 1.91e-06
+      }
+    },
+    "qwen2.5_1.5b": {
+      "D_vs_direct_llm": {
+        "a_only_correct": 54,
+        "b_only_correct": 5,
+        "discordant": 59,
+        "p_value": 0.0
+      },
+      "D_vs_text_to_sql": {
+        "a_only_correct": 44,
+        "b_only_correct": 2,
+        "discordant": 46,
+        "p_value": 0.0
+      },
+      "D_vs_tool_augmented": {
+        "a_only_correct": 13,
+        "b_only_correct": 0,
+        "discordant": 13,
+        "p_value": 0.00024414
+      }
+    },
+    "qwen2.5_3b": {
+      "D_vs_direct_llm": {
+        "a_only_correct": 43,
+        "b_only_correct": 0,
+        "discordant": 43,
+        "p_value": 0.0
+      },
+      "D_vs_text_to_sql": {
+        "a_only_correct": 62,
+        "b_only_correct": 0,
+        "discordant": 62,
+        "p_value": 0.0
+      },
+      "D_vs_tool_augmented": {
+        "a_only_correct": 20,
+        "b_only_correct": 0,
+        "discordant": 20,
+        "p_value": 1.91e-06
+      }
+    },
+    "qwen2.5-coder_1.5b": {
+      "D_vs_text_to_sql": {
+        "a_only_correct": 33,
+        "b_only_correct": 2,
+        "discordant": 35,
+        "p_value": 4e-08
+      }
+    },
+    "H3_cross_model": {
+      "0.5B_D_vs_1.5B_direct_llm": {
+        "a_only_correct": 39,
+        "b_only_correct": 2,
+        "discordant": 41,
+        "p_value": 0.0
+      },
+      "0.5B_D_vs_1.5B_text_to_sql": {
+        "a_only_correct": 34,
+        "b_only_correct": 4,
+        "discordant": 38,
+        "p_value": 6e-07
+      }
+    }
+  }
+}

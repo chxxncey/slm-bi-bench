@@ -16,6 +16,7 @@ env/
 *.duckdb
 *.duckdb.wal
 data/raw/*.csv
+data/raw_seed101/
 data/processed/*.parquet
 data/processed/*.csv
 

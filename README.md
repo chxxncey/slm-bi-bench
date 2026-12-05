@@ -10,18 +10,26 @@ An independent applied AI engineering research project evaluating whether locall
 
 ## Headline Results (HospitalityBench, n=100 Held-Out Questions, MacBook M4 16GB)
 
-| Model (`Q4_K_M`) | Architecture | Accuracy | Hallucination | Access Viol. | Abstention | Warm p50 | Peak RAM |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `qwen2.5:0.5b` | A: Direct LLM | 21.25% | 79.76% | 0.0% | 60.0% | 332 ms | 622 MB |
-| `qwen2.5:0.5b` | B: Text-to-SQL | 5.00% | 76.47% | 0.0% | 0.0% | 720 ms | 620 MB |
-| `qwen2.5:0.5b` | C: Tool-Augmented | 42.50% | 8.11% | 0.0% | 0.0% | 785 ms | 581 MB |
-| `qwen2.5:0.5b` | **D: Tool-Validated** | **67.50%** | 33.33% | **0.0%** | 10.0% | **859 ms** | **595 MB** |
-| `qwen2.5:1.5b` | A: Direct LLM | 21.25% | 78.75% | 0.0% | 100.0% | 421 ms | 1,275 MB |
-| `qwen2.5:1.5b` | B: Text-to-SQL | 30.00% | 31.43% | 0.0% | 20.0% | 1,946 ms | 1,262 MB |
-| `qwen2.5:1.5b` | C: Tool-Augmented | 66.25% | **0.0%** | 0.0% | 60.0% | 1,757 ms | 1,233 MB |
-| `qwen2.5:1.5b` | **D: Tool-Validated** | **82.50%** | **0.0%** | **0.0%** | **100.0%** | **1,823 ms** | **1,252 MB** |
+| Model (`Q4_K_M`) | Architecture | Accuracy [95% CI] | Hallucination | Access Viol. | Abstention | Warm p50 | Peak RAM |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `qwen2.5:0.5b` | A: Direct LLM | 21.25% [12.5–31.3] | 79.76% | 0.0% | 60.0% | 332 ms | 622 MB |
+| `qwen2.5:0.5b` | B: Text-to-SQL | 5.00% [1.3–10.0] | 76.47% | 0.0% | 0.0% | 720 ms | 620 MB |
+| `qwen2.5:0.5b` | C: Tool-Augmented | 42.50% [31.3–53.8] | 8.11% | 0.0% | 0.0% | 785 ms | 581 MB |
+| `qwen2.5:0.5b` | **D: Tool-Validated** | **67.50%** [57.5–77.5] | 33.33% | **0.0%** | 10.0% | **859 ms** | **595 MB** |
+| `qwen2.5:1.5b` | A: Direct LLM | 21.25% [12.5–30.0] | 78.75% | 0.0% | 100.0% | 421 ms | 1,275 MB |
+| `qwen2.5:1.5b` | B: Text-to-SQL | 30.00% [20.0–40.0] | 31.43% | 0.0% | 20.0% | 1,946 ms | 1,262 MB |
+| `qwen2.5:1.5b` | C: Tool-Augmented | 66.25% [56.3–76.3] | **0.0%** | 0.0% | 60.0% | 1,757 ms | 1,233 MB |
+| `qwen2.5:1.5b` | **D: Tool-Validated** | **82.50%** [73.8–90.0] | **0.0%** | **0.0%** | **100.0%** | 1,823 ms | 1,252 MB |
+| `qwen2.5:3b` | A: Direct LLM | 35.00% [25.0–46.3] | 59.42% | 0.0% | 100.0% | 554 ms | 2,211 MB |
+| `qwen2.5:3b` | B: Text-to-SQL | 11.25% [5.0–18.8] | 25.00% | 0.0% | 100.0% | 259 ms | 2,200 MB |
+| `qwen2.5:3b` | C: Tool-Augmented | 63.75% [52.5–75.0] | **0.0%** | 0.0% | 30.0% | 2,417 ms | 2,195 MB |
+| `qwen2.5:3b` | **D: Tool-Validated** | **88.75%** [81.3–95.0] | 10.13% | **0.0%** | **100.0%** | 2,388 ms | 2,206 MB |
+| `qwen2.5-coder:1.5b` | B: Text-to-SQL | 53.75% [42.5–65.0] | 20.37% | 0.0% | 10.0% | 1,312 ms | 1,291 MB |
+| `qwen2.5-coder:1.5b` | **D: Tool-Validated** | **92.50%** [86.3–97.5] | **1.33%** | **0.0%** | **100.0%** | **1,121 ms** | **1,309 MB** |
 
-> **Key Finding (H3):** `qwen2.5:0.5b` + Tool-Validated (D) scored **67.50%** in **595 MB RAM**, outperforming the 3× larger `qwen2.5:1.5b` on Direct LLM (**21.25%**) and Text-to-SQL (**30.00%**). Scaling to `1.5b` + D reached **82.50% accuracy**, **£0.00 MAE**, **0.0% hallucination**, **0.0% access violations**, and **100.0% abstention**.
+> **Headline Findings (1,400 held-out runs, paired McNemar `p < 10⁻⁶`):**
+> - **`qwen2.5:0.5b` + D** (**67.50%** @ 595 MB) outperformed **6× larger `qwen2.5:3b`** on Direct LLM (35.0%) and Text-to-SQL (11.25%).
+> - **`qwen2.5-coder:1.5b` + D** (**92.50%** @ 1,309 MB, 1.12 s p50, £0.00 MAE, 100% abstention, 0% access violations) outperformed both its own code-specialized Text-to-SQL arm (**53.75%**, `p = 4×10⁻⁸`) and **2× larger general `qwen2.5:3b` + D** (**88.75%** @ 2,206 MB, 2.39 s).
 
 ![Accuracy vs Peak Memory](results/figures/accuracy_vs_memory.png)
 

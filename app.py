@@ -37,7 +37,10 @@ USERS = {
 with st.sidebar:
     st.header("Experiment Controls")
     user_label = st.selectbox("User Role (Backend RBAC)", list(USERS.keys()))
-    model_name = st.selectbox("Local Ollama Model", ["qwen2.5:1.5b", "qwen2.5:0.5b"])
+    model_name = st.selectbox(
+        "Local Ollama Model",
+        ["qwen2.5-coder:1.5b", "qwen2.5:1.5b", "qwen2.5:3b", "qwen2.5:0.5b"],
+    )
     arch_label = st.selectbox("Inference Architecture", list(ARCH_MAP.keys()))
     st.divider()
     st.markdown("**Dataset Window:** `2026-01-01` to `2026-03-31` (10,000 orders, 3 UK locations)")
