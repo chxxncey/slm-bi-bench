@@ -108,6 +108,6 @@ def compute_all_stats(model_slugs: list[str], split: str = "test") -> dict[str, 
 
 
 if __name__ == "__main__":
-    slugs = ["qwen2.5_0.5b", "qwen2.5_1.5b", "qwen2.5_3b", "qwen2.5-coder_1.5b"]
+    slugs = ["qwen2.5_0.5b", "qwen2.5_1.5b", "qwen2.5_3b", "qwen2.5-coder_1.5b", "llama3.2_3b"]
     res = compute_all_stats(slugs)
     print(json.dumps(res, indent=2))

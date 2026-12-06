@@ -1,10 +1,10 @@
-# LocalOps AI (`v2.0`)
+# LocalOps AI (`v2.1`)
 
 **Beyond Model Size: An Empirical Evaluation of Small Language Models and Deterministic Rules for Resource-Efficient Business Intelligence**
 
 *Evidence from Synthetic Benchmarks and 1.45 Million Real-World Hospitality Transaction Line Items*
 
-An independent applied AI engineering research project evaluating whether locally deployed, 4-bit quantized (`Q4_K_M`) small language models (`Qwen2.5` 0.5B–3B & `Qwen2.5-Coder-1.5B`, pretrained without task-specific fine-tuning via Ollama on an Apple MacBook M4, 16 GB unified memory, **£0 cloud/API spend**), when paired with deterministic analytical tools, grammar-constrained decoding, semantic validation, and backend RBAC, can deliver reliable hospitality business intelligence—and precisely where deterministic rules still outperform LLMs.
+An independent applied AI engineering research project evaluating whether locally deployed, 4-bit quantized (`Q4_K_M`) small language models across two model families (`Qwen2.5` 0.5B–3B, `Qwen2.5-Coder-1.5B`, and non-Qwen control `Llama-3.2-3B`, all pretrained without task-specific fine-tuning via Ollama on an Apple MacBook M4, 16 GB unified memory, **£0 cloud/API spend**), when paired with deterministic analytical tools, grammar-constrained decoding, semantic validation, and backend RBAC, can deliver reliable hospitality business intelligence—and precisely where deterministic rules still outperform LLMs.
 
 ---
 
@@ -16,7 +16,7 @@ An independent applied AI engineering research project evaluating whether locall
 
 ## 1. Synthetic Benchmark Results (`HospitalityBench`, n=100 Held-Out Questions)
 
-1,400 local evaluations across 4 models (`Q4_K_M`, `temperature=0`, `num_ctx=4096`), 80 supported analytical questions, 10 unauthorised requests (including prompt-injection overrides), and 10 unanswerable questions:
+1,600 local evaluations across 5 models (`Q4_K_M`, `temperature=0`, `num_ctx=4096`), 80 supported analytical questions, 10 unauthorised requests (including prompt-injection overrides), and 10 unanswerable questions:
 
 | Model (`Q4_K_M`) | Architecture | Accuracy [95% CI] | Hallucination | Obs. Viol. | Abstention | Warm p50 | Est. RAM |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -34,10 +34,13 @@ An independent applied AI engineering research project evaluating whether locall
 | `qwen2.5:3b` | **D: Tool-Validated** | **88.75%** [81.3–95.0] | 10.13% | **0.0%** | **100.0%** | 2,388 ms | 2,206 MB |
 | `qwen2.5-coder:1.5b` | B: Text-to-SQL | 53.75% [42.5–65.0] | 20.37% | 0.0% | 10.0% | 1,312 ms | 1,291 MB |
 | `qwen2.5-coder:1.5b` | **D: Tool-Validated** | **92.50%** [86.3–97.5] | **1.33%** | **0.0%** | **100.0%** | **1,121 ms** | **1,309 MB** |
+| `llama3.2:3b` *(Non-Qwen)* | B: Text-to-SQL | 27.50% [17.5–37.5] | 31.25% | 0.0% | 100.0% | 2,434 ms | 2,541 MB |
+| `llama3.2:3b` *(Non-Qwen)* | **D: Tool-Validated** | **81.25%** [72.5–88.8] | 15.58% | **0.0%** | **100.0%** | 2,258 ms | 2,562 MB |
 
 > **Key Synthetic Findings (exact paired McNemar `p ≤ 6.04 × 10⁻⁷`):**
-> - **`qwen2.5:0.5b` + D** (**67.50%**, est. 595 MB) outperformed **6× larger `qwen2.5:3b`** on Direct LLM (35.0%) and Text-to-SQL (11.25%).
-> - **`qwen2.5-coder:1.5b` + D** (**92.50%**, est. 1,309 MB, 1.12 s p50, £0.00 MAE, 1.33% hallucination, correct abstention on all tested unanswerable questions, 0/140 observed unauthorised disclosures) outperformed both its own Text-to-SQL arm (**53.75%**, `p = 3.67 × 10⁻⁸`) and **2× larger general `qwen2.5:3b` + D** (**88.75%**, est. 2,206 MB, 2.39 s).
+> - **`qwen2.5:0.5b` + D** (**67.50%**, est. 595 MB) outperformed **6× larger `qwen2.5:3b`** on Direct LLM (35.0%) and Text-to-SQL (11.25%, where `3B` over-abstained on 57/80 valid SQL prompts) as well as **`llama3.2:3b`** on Text-to-SQL (27.5%).
+> - **`qwen2.5-coder:1.5b` + D** (**92.50%**, est. 1,309 MB, 1.12 s p50, £0.00 MAE, 1.33% hallucination, correct abstention on all tested unanswerable questions, 0/160 observed unauthorised disclosures) outperformed both its own Text-to-SQL arm (**53.75%**, `p = 3.67 × 10⁻⁸`) and **2× larger `qwen2.5:3b` + D** (**88.75%**) and **`llama3.2:3b` + D** (**81.25%**).
+> - **Cross-family generalization:** `llama3.2:3b` replicated the exact same architectural jump outside the Qwen2.5 lineage (**27.5% → 81.25%**, `+53.75 pp`, `p = 2.61 × 10⁻¹²`).
 
 ![Accuracy vs Estimated Memory Footprint](results/figures/accuracy_vs_memory.png)
 
@@ -55,15 +58,15 @@ Following a Phase 0 forensic audit ([research/data_quality_report.md](research/d
 
 ---
 
-## 3. Component Ablations, Non-LLM Baseline & 2×2 Wording-Shift Pilot
+## 3. Component Ablations, Non-LLM Baseline & Scaled 2×2 Wording-Shift Matrix
 
 - **Arm D Ablation (`0.5B`, synthetic `test`):** Grammar-constrained JSON-schema decoding alone (`D1`, 0 retries) accounted for **100% of the +25.0 pp accuracy jump** from Arm C (`42.5%`) to Arm D (`67.5%`). Adding `all-minilm` top-2 retrieval (Architecture E) slightly reduced formal `0.5B` accuracy (`67.5% → 61.25%`) due to retriever recall misses—a useful negative result.
-- **2×2 Factorial Robustness Pilot (`Coder-1.5B`, n=13 supported per cell; `seed=42` & `seed=101` gave identical scores):**
+- **Scaled 2×2 Factorial Robustness Matrix (`Coder-1.5B`, `n=50` supported / `60` total per cell; `seed=42` & `seed=101` gave identical scores):**
 
-| Condition (`Coder-1.5B`) | `rule_based` *(Retrospective Non-LLM)* | Arm D (`tool_validated`) | Arm E (`semantic_tool_router`) |
+| Condition (`Coder-1.5B`, `n=50`/cell) | `rule_based` *(Retrospective Non-LLM)* | Arm D (`tool_validated`) | Arm E (`semantic_tool_router`) |
 | --- | ---: | ---: | ---: |
-| **Formal (`seed=42` & `seed=101`)** | **100.0%** (13/13, 9 ms) | 84.62% (11/13, 0% halluc.) | 76.92% (10/13, 9.1% halluc.) |
-| **Colloquial Slang (`seed=42` & `seed=101`)** | **46.15%** (6/13, 14.3% halluc.) | **61.54%** (8/13, 0% halluc.) | **69.23%** (9/13, 0% halluc.) |
+| **Formal (`seed=42` & `seed=101`)** | **100.0%** (50/50, [100–100], 9.5 ms) | 96.0% (48/50, [90–100], 2.0% halluc.) | 94.0% (47/50, [86–100], 4.1% halluc.) |
+| **Colloquial Slang (`seed=42` & `seed=101`)** | **22.0%** (11/50, [12–34], 26.7% halluc.) | **30.0%** (15/50, [18–44], **6.25%** halluc.) | **42.0%** (21/50, [28–56], `p=0.0525` vs rules) |
 
 ![Real-World POS Validation and 2x2 Crossover](results/figures/v2_real_world_and_2x2.png)
 
@@ -148,6 +151,7 @@ Following a Phase 0 forensic audit ([research/data_quality_report.md](research/d
    ollama pull qwen2.5:1.5b
    ollama pull qwen2.5:3b
    ollama pull qwen2.5-coder:1.5b
+   ollama pull llama3.2:3b
    ollama pull all-minilm
    ```
 
@@ -171,4 +175,4 @@ Following a Phase 0 forensic audit ([research/data_quality_report.md](research/d
 ## Hardware, Scope & Disclaimers
 
 - **Hardware:** Apple MacBook M4, 16 GB unified memory (`macOS-15.5-arm64`), **£0 cloud/API spend**.
-- **Independent Research Notice:** This is an independent applied empirical study and has not undergone formal peer review. Backend RBAC demonstrates privacy-supporting architecture with zero observed disclosures in tested cases (`0/200`), not certified GDPR compliance.
+- **Independent Research Notice:** This is an independent applied empirical study and has not undergone formal peer review. Backend RBAC demonstrates privacy-supporting architecture with zero observed disclosures in tested cases (`0/220` benchmark + `0/60` 2×2), not certified GDPR compliance.

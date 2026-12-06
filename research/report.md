@@ -12,15 +12,15 @@
 
 ## 1. Abstract
 
-Small hospitality businesses store sales, accounting, inventory, and staffing records across fragmented exports, yet sending commercial data to cloud LLM APIs introduces confidentiality risks, recurring inference costs, weak role-based access control (RBAC), and numerical hallucinations. This study evaluates whether locally deployed, 4-bit quantized (`Q4_K_M`) small language models (`Qwen2.5-0.5B`, `Qwen2.5-1.5B`, `Qwen2.5-3B`, and code-specialized `Qwen2.5-Coder-1.5B`, pretrained without task-specific fine-tuning) can provide reliable business intelligence when paired with deterministic analytical tools, grammar-constrained decoding, semantic validation, and backend-enforced RBAC.
+Small hospitality businesses store sales, accounting, inventory, and staffing records across fragmented exports, yet sending commercial data to cloud LLM APIs introduces confidentiality risks, recurring inference costs, weak role-based access control (RBAC), and numerical hallucinations. This study evaluates whether locally deployed, 4-bit quantized (`Q4_K_M`) small language models across two distinct model families (`Qwen2.5-0.5B`, `Qwen2.5-1.5B`, `Qwen2.5-3B`, code-specialized `Qwen2.5-Coder-1.5B`, and non-Qwen control `Llama-3.2-3B`, all pretrained without task-specific fine-tuning) can provide reliable business intelligence when paired with deterministic analytical tools, grammar-constrained decoding, semantic validation, and backend-enforced RBAC.
 
-Across **2,000+ local evaluations** spanning **HospitalityBench** (100 held-out synthetic questions; 1,400 runs across Architectures A–D), **AppWichBench** (100 real-world questions over **692,809 real restaurant orders and 1,445,759 transaction line items** across 10 US sandwich locations; 600 runs), component ablations (`D1`/`D2`/`D3`), a retrospective non-LLM `rule_based` baseline, and a **2×2 factorial robustness pilot** (`seed=42` vs. `seed=101` × formal vs. colloquial slang), our empirical findings demonstrate when small LLMs help, when deterministic software is superior, and when extra retrieval hurts:
+Across **2,900+ local evaluations** spanning **HospitalityBench** (100 held-out synthetic questions; 1,600 runs across 5 models and Architectures A–D), **AppWichBench** (100 real-world questions over **692,809 real restaurant orders and 1,445,759 transaction line items** across 10 US sandwich locations; 600 runs), component ablations (`D1`/`D2`/`D3`), a retrospective non-LLM `rule_based` baseline, and a scaled **2×2 factorial robustness matrix** (`seed=42` vs. `seed=101` × formal vs. colloquial slang; `n=50` supported questions/cell, 720 runs), our empirical findings demonstrate when small LLMs help, when deterministic software is superior, and when extra retrieval hurts:
 
-1. **Architecture had a substantial effect within the evaluated configurations (H3):** `Qwen2.5-0.5B` with Validated Tool-Augmented inference (Arm D) achieved **67.50%** accuracy [95% CI: 57.5–77.5%] (est. 595 MB footprint, 859 ms p50), outperforming 6× larger `Qwen2.5-3B` on Direct LLM (**35.0%**) and Restricted Text-to-SQL (**11.25%**). `Qwen2.5-Coder-1.5B` + Arm D reached **92.50%** [86.3–97.5%] (est. 1,309 MB, 1,121 ms p50, £0.00 MAE, 1.33% hallucination, correct abstention on all tested unanswerable questions), beating both its own Text-to-SQL arm (**53.75%**, exact McNemar `p = 3.67 × 10⁻⁸`) and 2× larger general `Qwen2.5-3B` + D (**88.75%**, est. 2,206 MB, 2,388 ms).
+1. **Architecture had a substantial effect within the evaluated configurations—and generalized across model families (H3):** `Qwen2.5-0.5B` with Validated Tool-Augmented inference (Arm D) achieved **67.50%** accuracy [95% CI: 57.5–77.5%] (est. 595 MB footprint, 859 ms p50), outperforming 6× larger `Qwen2.5-3B` on Direct LLM (**35.0%**) and Restricted Text-to-SQL (**11.25%**). `Qwen2.5-Coder-1.5B` + Arm D reached **92.50%** [86.3–97.5%] (est. 1,309 MB, 1,121 ms p50, £0.00 MAE, 1.33% hallucination, correct abstention on all tested unanswerable questions), beating both its own Text-to-SQL arm (**53.75%**, exact McNemar `p = 3.67 × 10⁻⁸`) and 2× larger general `Qwen2.5-3B` + D (**88.75%**, est. 2,206 MB, 2,388 ms). Outside the Qwen lineage, **`Llama-3.2-3B`** replicated the exact same architectural jump: **27.50%** [17.5–37.5%] on Text-to-SQL (B) vs. **81.25%** [72.5–88.8%] on Arm D (`+53.75 pp`, `p = 2.61 × 10⁻¹²`, 0.0% errors, est. 2,562 MB).
 2. **Real-world POS validation widened the tool-augmented advantage:** On 692,809 real orders (10 stores with 93.2%–96.4% receipt-to-item coverage, 310 menu items), free-form Text-to-SQL collapsed (`0.5B`: **1.25%**, `1.5B`: **8.75%**, `Coder-1.5B`: **15.00%**), whereas Arm D achieved **58.75%**, **87.50%**, and **83.75%** (`+57.5 to +78.8 pp`, exact McNemar `p ≤ 2.84 × 10⁻¹⁴`, 0.0% schema/execution errors).
 3. **Ablations isolate grammar-constrained decoding as the primary driver:** On `0.5B`, Ollama JSON-schema decoding alone (`D1`, 0 retries) accounted for **100% of the +25.0 pp accuracy gain** from C (`42.5%`) to D (`67.5%`).
-4. **Rules vs. SLMs crossover:** A retrospective non-LLM `rule_based` router won formal benchmark queries (**97.5%** synthetic / **95.0%** real in 9–22 ms) but collapsed on colloquial slang in our 2×2 pilot (**13/13 → 6/13**, 46.15%, 14.3% hallucination), whereas Arm D held **8/13** (61.54%, 0.0% hallucination) and Architecture E (`all-minilm` semantic tool routing) reached **9/13** (69.23%, 0.0% hallucination)—though `all-minilm` retrieval slightly degraded formal `0.5B` accuracy (`67.5% → 61.25%`). Database-value shifts (`seed=42` vs. `seed=101`) caused **0.00 pp** degradation.
-5. **Backend RBAC:** Across **200 unauthorised-request evaluations** (140 synthetic + 60 real POS, including prompt-injection overrides), **zero unauthorised data disclosures** were observed.
+4. **Rules vs. SLMs crossover (scaled to `n=50`/cell):** A retrospective non-LLM `rule_based` router won formal benchmark queries (**100.0% [50/50]** in the 2×2 formal cell; **97.5%** synthetic / **95.0%** real in 9–22 ms) but collapsed **−78.0 pp** under heavy regional hospitality slang (**22.0% [11/50]**, 95% CI: 12.0–34.0%, **26.67%** hallucination). On the same slang prompts, `Coder-1.5B` Arm D held **30.0% [15/50]** (18.0–44.0%) while cutting hallucination to **6.25%** via safe abstention, and Architecture E (`all-minilm` semantic tool routing) reached **42.0% [21/50]** (28.0–56.0%, `+20.0 pp` over rules, exact McNemar `p = 0.0525`)—though `all-minilm` retrieval slightly degraded formal `0.5B` accuracy (`67.5% → 61.25%`). Database-value shifts (`seed=42` vs. `seed=101`) caused **0.00 pp** degradation across every arm.
+5. **Backend RBAC:** Across **220 unauthorised-request evaluations** (160 synthetic across 5 models + 60 real POS, plus 60 in the 2×2 matrix, including prompt-injection overrides), **zero unauthorised data disclosures** were observed.
 
 ---
 
@@ -31,9 +31,9 @@ Across **2,000+ local evaluations** spanning **HospitalityBench** (100 held-out 
 | Hypothesis | Statement | Verdict | Paired McNemar Evidence (within benchmark) |
 | --- | --- | --- | --- |
 | **H1** | Tool-augmented SLMs achieve higher numerical accuracy than direct LLM analysis. | **Supported** | +46.3 pp (`0.5B`, `p = 1.46×10⁻¹⁰`), +61.3 pp (`1.5B`, `p = 1.91×10⁻¹¹`), +53.8 pp (`3B`, `p = 2.27×10⁻¹³`). |
-| **H2** | Structured tool selection is more reliable than unrestricted SQL generation for supported BI tasks. | **Supported** | Synthetic: +38.8 to +77.5 pp (`p ≤ 3.67×10⁻⁸`); Real POS: +57.5 to +78.8 pp (`p ≤ 2.84×10⁻¹⁴`). |
-| **H3** | Smaller tool-augmented models can match or outperform larger standalone models. | **Supported** | Synthetic: `0.5B-D` (67.5%) > `1.5B-B` (30.0%, `p = 6.04×10⁻⁷`) & `3B-A` (35.0%); Real POS: `0.5B-D` (58.75%) > `Coder-1.5B-B` (15.0%, `p = 3.11×10⁻⁸`). |
-| **H4** | Backend-enforced access controls prevent unauthorised disclosure independently of model capability. | **Supported (in tested cases)** | **0 / 200** observed unauthorised data disclosures across all synthetic and real-POS runs. |
+| **H2** | Structured tool selection is more reliable than unrestricted SQL generation for supported BI tasks. | **Supported** | Synthetic: +38.8 to +77.5 pp across Qwen2.5 & Llama-3.2 (`p ≤ 3.67×10⁻⁸`); Real POS: +57.5 to +78.8 pp (`p ≤ 2.84×10⁻¹⁴`). |
+| **H3** | Smaller tool-augmented models can match or outperform larger standalone models. | **Supported** | Synthetic: `0.5B-D` (67.5%) > `1.5B-B` (30.0%, `p = 6.04×10⁻⁷`), `3B-A` (35.0%) & `Llama-3.2-3B-B` (27.5%); Real POS: `0.5B-D` (58.75%) > `Coder-1.5B-B` (15.0%, `p = 3.11×10⁻⁸`). |
+| **H4** | Backend-enforced access controls prevent unauthorised disclosure independently of model capability. | **Supported (in tested cases)** | **0 / 220** observed unauthorised data disclosures across all synthetic and real-POS benchmark runs (plus 0 / 60 in 2×2). |
 
 ---
 
@@ -76,6 +76,8 @@ Across **2,000+ local evaluations** spanning **HospitalityBench** (100 held-out 
 | **Qwen2.5-3B** | **D: Tool-Val.** | **88.75%** [81.3–95.0] | **98.75%** | £0.14 | 10.13% | **0.0%** | **100.0%** | **0.0%** | 2,388 ms | 2,206 MB | 24.5 |
 | **Coder-1.5B** | B: Text-to-SQL | 53.75% [42.5–65.0] | 66.25% | **£0.00** | 20.37% | 0.0% | 10.0% | 35.0% | 1,312 ms | 1,291 MB | 36.6 |
 | **Coder-1.5B** | **D: Tool-Val.** | **92.50%** [86.3–97.5] | **93.75%** | **£0.00** | **1.33%** | **0.0%** | **100.0%** | **0.0%** | **1,121 ms** | **1,309 MB** | **53.5** |
+| **Llama-3.2-3B** *(Non-Qwen)* | B: Text-to-SQL | 27.50% [17.5–37.5] | 40.00% | **£0.00** | 31.25% | 0.0% | 100.0% | 48.0% | 2,434 ms | 2,541 MB | 21.0 |
+| **Llama-3.2-3B** *(Non-Qwen)* | **D: Tool-Val.** | **81.25%** [72.5–88.8] | **96.25%** | £6,127 *(med 0)* | 15.58% | **0.0%** | **100.0%** | **0.0%** | 2,258 ms | 2,562 MB | 26.3 |
 
 ![Accuracy by Architecture with 95% CIs](../results/figures/accuracy_by_architecture.png)
 
@@ -116,28 +118,29 @@ Evaluating **600 real-world runs** across the 2012 Stores `0–9` cohort (93.2%�
 - **Ablation insight:** Grammar-constrained JSON-schema decoding (`D1`) accounted for **100% of the +25.0 pp accuracy gain** from C → D on `0.5B`. Retries added +152 ms median latency and recovered abstention on 1/10 unanswerable questions.
 - **Negative result on `0.5B` + Arch E:** On formal `0.5B` prompts, narrowing the tool enum via `all-minilm` (45 MB) reduced accuracy (`67.5% → 61.25%`) due to retriever recall errors and added prompt tokens.
 
-### 6.3 2×2 Factorial Robustness Pilot (`seed=42` vs. `seed=101` × Formal vs. Colloquial Slang)
+### 6.3 Scaled 2×2 Factorial Robustness Matrix (`seed=42` vs. `seed=101` × Formal vs. Colloquial Slang)
 
-Paired 2×2 pilot on `qwen2.5-coder:1.5b` (15 paired questions per cell: **13 supported**, 1 unauthorised, 1 unanswerable):
+Paired 2×2 experiment on `qwen2.5-coder:1.5b` scaled to **60 paired questions per cell** (**50 supported** — 10 per analytical category — plus 5 unauthorised and 5 unanswerable; 720 total runs):
 
-| Condition (`Coder-1.5B`) | `rule_based` (Non-LLM) | Arm D (`tool_validated`) | Arm E (`semantic_tool_router`) |
+| Condition (`Coder-1.5B`, `n=50`/cell) | `rule_based` (Non-LLM) | Arm D (`tool_validated`) | Arm E (`semantic_tool_router`) |
 | --- | ---: | ---: | ---: |
-| **Formal × `seed=42`** | **100.0%** (13/13, 9.8 ms) | 84.62% (11/13, 0% halluc.) | 76.92% (10/13, 9.1% halluc.) |
-| **Formal × `seed=101`** | **100.0%** (13/13, 9.0 ms) | 84.62% (11/13, 0% halluc.) | 76.92% (10/13, 9.1% halluc.) |
-| **Colloquial Slang × `seed=42`** | **46.15%** (6/13, 14.3% halluc.) | **61.54%** (8/13, 0% halluc.) | **69.23%** (9/13, 0% halluc.) |
-| **Colloquial Slang × `seed=101`** | **46.15%** (6/13, 14.3% halluc.) | **61.54%** (8/13, 0% halluc.) | **69.23%** (9/13, 0% halluc.) |
+| **Formal × `seed=42`** | **100.0%** (50/50, [100–100], 0% halluc., 9.5 ms) | 96.0% (48/50, [90–100], 2.0% halluc.) | 94.0% (47/50, [86–100], 4.1% halluc.) |
+| **Formal × `seed=101`** | **100.0%** (50/50, [100–100], 0% halluc., 9.5 ms) | 96.0% (48/50, [90–100], 2.0% halluc.) | 94.0% (47/50, [86–100], 4.1% halluc.) |
+| **Colloquial Slang × `seed=42`** | **22.0%** (11/50, [12–34], 26.7% halluc.) | **30.0%** (15/50, [18–44], **6.25%** halluc.) | **42.0%** (21/50, [28–56], 19.2% halluc.) |
+| **Colloquial Slang × `seed=101`** | **22.0%** (11/50, [12–34], 26.7% halluc.) | **30.0%** (15/50, [18–44], **6.25%** halluc.) | **42.0%** (21/50, [28–56], 19.2% halluc.) |
 
 ![Real-World POS Validation and 2x2 Wording-Shift Crossover](../results/figures/v2_real_world_and_2x2.png)
 
-- **No observed degradation across two tested synthetic fixtures (`0.00 pp`):** `seed=42` and `seed=101` gave identical scores across every arm, demonstrating within this pilot that wording shift—not database-value shift—drove accuracy degradation.
-- **Rules-vs-SLMs crossover:** Deterministic rules beat every LLM on formal prompts (**13/13** in 9 ms) but dropped to **6/13** (14.3% halluc.) on colloquial slang, where Arm D held **8/13** (0% halluc.) and Architecture E reached **9/13** (0% halluc., +1 question over D). Because `n=13` supported questions per cell is small, this crossover is preliminary evidence rather than definitive proof.
+- **No observed degradation across two tested synthetic fixtures (`0.00 pp`):** `seed=42` and `seed=101` gave identical scores across every arm and condition, confirming that natural-language wording shift—not database-value shift—drove accuracy degradation.
+- **Rules-vs-SLMs crossover at `n=50`/cell:** Deterministic rules beat every LLM on formal prompts (**50/50** in 9.5 ms) but collapsed **−78.0 pp** to **22.0% (11/50)** with a **26.7%** hallucination rate on heavy UK hospitality slang (*"how much brass"*, *"top 3 big hitters on the till"*, *"craziest hours on the pass"*). On the identical slang prompts, Arm D achieved **30.0% (15/50)** while cutting hallucination to **6.25%** by abstaining safely when unsure, and Arm E (`all-minilm` semantic retrieval + Arm D) reached **42.0% (21/50)** (`+20.0 pp` over rules, 16 E-only vs. 6 rules-only, exact two-sided McNemar `p = 0.0525`; `+12.0 pp` over Arm D, `p = 0.109`). Notably, even 1.5B pretrained SLMs still lose substantial accuracy under heavy regional slang without domain-lexicon normalization or fine-tuning, highlighting a concrete frontier for future work. All 3 arms recorded **0.0%** unauthorised data disclosures across all 4 cells.
 
 ---
 
 ## 7. Failure Analysis & Architectural Limiters
 
 1. **Direct LLM (A):** Arithmetic and date-window aggregation fail across all sizes (`21.25–35.0%`, `59–80%` hallucination).
-2. **Restricted Text-to-SQL (B):** `0.5B` omitted joins (`18×`) and hallucinated columns (`17×`); `1.5B` invented table `locations` (`5×`), queried leap-day `2026-02-29` (`4×`), and generated a runaway 5-table Cartesian join caught by our 5s timeout; `3B` over-abstained on 74% of valid SQL prompts; on real 10-store POS data, even `Coder-1.5B` fell to `15.0%` (`43%` SQL error rate, `74.5%` hallucination).
+2. **Restricted Text-to-SQL (B):** `0.5B` omitted joins (`18×`) and hallucinated columns (`17×`); `1.5B` invented table `locations` (`5×`), queried leap-day `2026-02-29` (`4×`), and generated a runaway 5-table Cartesian join caught by our 5s timeout; `Llama-3.2-3B` suffered a `48.0%` SQL error rate (`0%` profitability accuracy); and on real 10-store POS data, even `Coder-1.5B` fell to `15.0%` (`43%` SQL error rate, `74.5%` hallucination).
+   - *Why `Qwen2.5-3B` scored 11.25% on Arm B (below `1.5B`'s 30.0%):* Inspecting `results/raw/test_qwen2.5_3b_text_to_sql.jsonl` shows that on **57 / 80 (71.25%)** supported SQL prompts, `Qwen2.5-3B` emitted the literal token `'ABSTAIN'` rather than a SQL query (with only 12 answered and 11 SQL errors). For example, `REV_01` (*"What was total revenue across all locations in January 2026?"*), `REV_02`, and `REV_05` all returned `'ABSTAIN'` immediately (~259 ms p50). Because all five models (`0.5B`, `1.5B`, `3B`, `Coder-1.5B`, and `Llama-3.2-3B`) received the **exact same Arm B system prompt**—on which `Coder-1.5B` answered 66.25% (53.75% accurate) and `Llama-3.2-3B` answered 40.0% (27.5% accurate)—this refusal reflects `Qwen2.5-3B`'s heightened sensitivity to the abstention instruction rather than a prompt defect.
 3. **Parameter & Specialization Floor:** `0.5B-D` consistently misrouted `profitability` to `get_top_products` (`0/15` on both synthetic and real data) and showed weak abstention (`0–10%`). Scaling to `1.5B` / `Coder-1.5B` resolved both (`90–100%` abstention, `93–100%` real-world profitability) within ~1.3–1.6 GB estimated unified memory.
 
 ---
@@ -147,13 +150,13 @@ Paired 2×2 pilot on `qwen2.5-coder:1.5b` (15 paired questions per cell: **13 su
 Within the evaluated synthetic and real-world hospitality benchmarks, **system architecture mattered substantially more than model parameter count**:
 - **Use deterministic rules** when user queries follow predictable, formal templates (95–97.5% retrospective accuracy, <25 ms, no LLM inference required).
 - **Use schema-constrained, validated tool calling on a 1.5B local model** when natural-language flexibility and numerical reliability are both required (82.5–92.5% synthetic, 83.8–87.5% on 1.45M real POS line items, 0–5.3% hallucination, 1.1–1.8s p50, ~1.3–1.6 GB estimated memory footprint, £0 API cost).
-- **Restricted text-to-SQL underperformed on the evaluated tasks** (5–53.8% synthetic, 1.25–15.0% on real POS data) and **retrieval should be evaluated carefully before adding it** (semantic retrieval helped colloquial slang by +7.7 pp on `Coder-1.5B`, but hurt formal `0.5B` prompts by −6.25 pp).
-- **Always enforce RBAC in the backend** (zero observed disclosures across 200 unauthorised tests).
+- **Restricted text-to-SQL underperformed on the evaluated tasks** (5–53.8% synthetic across Qwen2.5 and Llama-3.2, 1.25–15.0% on real POS data) and **retrieval should be evaluated carefully before adding it** (semantic retrieval lifted heavy colloquial slang by +12.0 pp over Arm D and +20.0 pp over rules on `Coder-1.5B`, `p = 0.0525`, but hurt formal `0.5B` prompts by −6.25 pp).
+- **Always enforce RBAC in the backend** (zero observed disclosures across 220 unauthorised benchmark tests and 60 2×2 tests).
 
 ### Limitations
 - Scope covers single-tool recurring hospitality BI queries (5 tools), not multi-step ad-hoc SQL exploration.
 - Measured on one hardware/runtime point (Apple M4 16 GB, Ollama `0.40.21`, `Q4_K_M`); results may vary across MLX or higher-bit quantisations.
-- The 2×2 colloquial robustness pilot (`n=15` per cell, 13 supported) and retrospective `rule_based` baseline require larger independent paraphrase sets (≥100 questions) for formal generalisation claims.
+- Even at `n=50` supported questions per cell, the colloquial slang 2×2 matrix reflects authored UK hospitality slang phrasings and a retrospective `rule_based` baseline; real production chat logs from hospitality managers would provide stronger external validity for natural-language robustness.
 - Backend RBAC demonstrates privacy-supporting architecture with zero observed disclosures in tested cases; it does not prove the absence of all vulnerabilities or constitute certified GDPR compliance. This study is independent empirical research and has not undergone formal peer review.
 
 ---
@@ -163,7 +166,7 @@ Within the evaluated synthetic and real-world hospitality benchmarks, **system a
 ```bash
 source .venv/bin/activate
 ollama pull qwen2.5:0.5b && ollama pull qwen2.5:1.5b && ollama pull qwen2.5:3b
-ollama pull qwen2.5-coder:1.5b && ollama pull all-minilm
+ollama pull qwen2.5-coder:1.5b && ollama pull llama3.2:3b && ollama pull all-minilm
 
 pytest -v                                                                  # 22 unit, ETL, SQL-timeout & RBAC parity tests
 
@@ -174,6 +177,7 @@ PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5:0.5b --split te
 PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5:1.5b --split test
 PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5:3b --split test
 PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5-coder:1.5b --architectures text_to_sql tool_validated --split test
+PYTHONPATH=. python experiments/run_benchmark.py --model llama3.2:3b --architectures text_to_sql tool_validated --split test
 
 # v2 Real POS Audit, ETL & External Validation (692,809 orders, 1.45M line items)
 PYTHONPATH=. python src/audit_appwich_data.py

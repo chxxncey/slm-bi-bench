@@ -25,6 +25,24 @@
         "accuracy_pct": 67.5,
         "ci95_low_pct": 57.47,
         "ci95_high_pct": 77.5
+      },
+      "ablation_d1_schema_only": {
+        "n": 80,
+        "accuracy_pct": 67.5,
+        "ci95_low_pct": 56.25,
+        "ci95_high_pct": 77.5
+      },
+      "ablation_d2_schema_semantic": {
+        "n": 80,
+        "accuracy_pct": 67.5,
+        "ci95_low_pct": 56.25,
+        "ci95_high_pct": 77.5
+      },
+      "semantic_tool_router": {
+        "n": 80,
+        "accuracy_pct": 61.25,
+        "ci95_low_pct": 50.0,
+        "ci95_high_pct": 71.25
       }
     },
     "qwen2.5_1.5b": {
@@ -91,6 +109,20 @@
         "accuracy_pct": 92.5,
         "ci95_low_pct": 86.25,
         "ci95_high_pct": 97.5
+      }
+    },
+    "llama3.2_3b": {
+      "text_to_sql": {
+        "n": 80,
+        "accuracy_pct": 27.5,
+        "ci95_low_pct": 17.5,
+        "ci95_high_pct": 37.5
+      },
+      "tool_validated": {
+        "n": 80,
+        "accuracy_pct": 81.25,
+        "ci95_low_pct": 72.5,
+        "ci95_high_pct": 88.75
       }
     }
   },
@@ -173,6 +205,15 @@
         "p_value_sci": "3.673e-08"
       }
     },
+    "llama3.2_3b": {
+      "D_vs_text_to_sql": {
+        "a_only_correct": 44,
+        "b_only_correct": 1,
+        "discordant": 45,
+        "p_value": 2.6147972675971687e-12,
+        "p_value_sci": "2.615e-12"
+      }
+    },
     "H3_cross_model": {
       "0.5B_D_vs_1.5B_direct_llm": {
         "a_only_correct": 39,
@@ -187,6 +228,13 @@
         "discordant": 38,
         "p_value": 6.038535502739251e-07,
         "p_value_sci": "6.039e-07"
+      },
+      "0.5B_D_vs_Coder1.5B_text_to_sql": {
+        "a_only_correct": 19,
+        "b_only_correct": 8,
+        "discordant": 27,
+        "p_value": 0.052238985896110535,
+        "p_value_sci": "5.224e-02"
       }
     }
   }
