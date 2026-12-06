@@ -176,7 +176,7 @@ def run_benchmark(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run LocalOps AI HospitalityBench experiments.")
+    parser = argparse.ArgumentParser(description="Run slm-bi-bench HospitalityBench experiments.")
     parser.add_argument("--model", default="qwen2.5:0.5b", help="Ollama model tag (e.g. qwen2.5:0.5b, qwen2.5:1.5b)")
     parser.add_argument(
         "--architectures",

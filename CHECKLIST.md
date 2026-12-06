@@ -1,4 +1,4 @@
-# LocalOps AI — Research Checklist
+# slm-bi-bench — Research Checklist
 
 **Progress:** `28 / 31` completed
 

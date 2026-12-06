@@ -1,4 +1,4 @@
-"""Deterministic synthetic hospitality dataset generator for LocalOps AI.
+"""Deterministic synthetic hospitality dataset generator for slm-bi-bench.
 
 Generates 90 days of operational data across 3 UK restaurant locations
 (~10,000 orders) using a fixed random seed, and writes intentionally messy

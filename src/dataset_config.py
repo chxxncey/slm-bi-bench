@@ -1,4 +1,4 @@
-"""Dataset configuration registry for LocalOps AI (Synthetic UK Group + Real AppWich Chain).
+"""Dataset configuration registry for slm-bi-bench (Synthetic UK Group + Real AppWich Chain).
 
 Single source of truth for dataset-specific locations, aliases, date bounds, currency,
 and shared metric glossary so all architectures and tools stay dataset-agnostic.

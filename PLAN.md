@@ -1,4 +1,4 @@
-# LocalOps AI — Research Plan
+# slm-bi-bench — Research Plan
 
 **Resource-Efficient and Privacy-Aware Business Intelligence Using Small Language Models**
 
@@ -70,7 +70,7 @@ These hypotheses will be empirically tested rather than assumed:
 ## 5. Research Contributions
 
 1. **HospitalityBench:** A reproducible evaluation dataset containing hospitality business questions, reference answers, and permission requirements.
-2. **LocalOps AI:** A resource-efficient architecture combining local language models, structured tool execution, data validation, and role-based access control.
+2. **slm-bi-bench:** A resource-efficient architecture combining local language models, structured tool execution, data validation, and role-based access control.
 3. **Experimental Findings:** A comparative analysis of model size, inference architecture, accuracy, security, and hardware requirements.
 
 *(This is an applied experimental study rather than a claim to have invented tool calling or LLM-based analytics.)*
@@ -270,13 +270,13 @@ All architectures must enforce equivalent backend data access restrictions; secu
 
 ---
 
-## 18. LocalOps AI v2 Extension Plan (Real-World Validation, Ablations & Architecture E)
+## 18. slm-bi-bench v2 Extension Plan (Real-World Validation, Ablations & Architecture E)
 
 Building on the completed v1.0 study (`1,400` synthetic held-out runs), **v2** addresses the three highest-leverage scientific gaps without paid APIs or model training:
 
 ### Phase 1 — Real-World External Validation (`AppWichBench`, 575,507 Real Receipts)
 - **Dataset:** Real multi-store US sandwich-chain POS dataset (`research/Sandwich Part 2/`: **575,507 receipts**, **1,048,575 line items**, **10 physical stores**, **305 menu items**, `2012-04-01` to `2013-03-24`, including `Price`, `Food_Cost`, `Sales_Total`, `Cost_Total`, `Return`, and `Annual_Rent_Estimate`).
-- **ETL & Business Rules (`src/etl_real_appwich.py`):** Load into `data/processed/appwich.duckdb` using the canonical LocalOps schema, explicitly excluding returned receipts (`Return != 0`) and negative-price coupon lines (`Price <= 0`), stripping employee names (zero PII), normalising store IDs (`STORE_02`..`STORE_24`), and seeding Director + Store Manager RBAC profiles.
+- **ETL & Business Rules (`src/etl_real_appwich.py`):** Load into `data/processed/appwich.duckdb` using the canonical slm-bi-bench schema, explicitly excluding returned receipts (`Return != 0`) and negative-price coupon lines (`Price <= 0`), stripping employee names (zero PII), normalising store IDs (`STORE_02`..`STORE_24`), and seeding Director + Store Manager RBAC profiles.
 - **Benchmark (`benchmark/build_real_benchmark.py`):** 100 independently verified real-world questions (**AppWichBench**: 20 revenue, 15 product performance, 15 profitability, 15 store comparisons, 15 peak hours, 10 unauthorised/prompt-injection, 10 unanswerable) with independent SQL ground truth verified in `pytest`.
 - **Experiment:** Evaluate **Arm B (`text_to_sql`) vs. Arm D (`tool_validated`)** on `qwen2.5:0.5b`, `qwen2.5:1.5b`, and `qwen2.5-coder:1.5b` to test whether v1 findings persist on 1M+ real POS rows and 305 menu items.
 

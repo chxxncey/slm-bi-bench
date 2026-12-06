@@ -1,4 +1,4 @@
-"""DuckDB schema definition and connection management for LocalOps AI.
+"""DuckDB schema definition and connection management for slm-bi-bench.
 
 Single owner of:
 - Canonical DuckDB DDL for all 8 hospitality tables.
@@ -111,7 +111,7 @@ def get_connection(
 
 
 def init_schema(conn: duckdb.DuckDBPyConnection, *, reset: bool = False) -> None:
-    """Create all LocalOps AI tables. If reset=True, drop existing tables first."""
+    """Create all slm-bi-bench tables. If reset=True, drop existing tables first."""
     if reset:
         for table in reversed(TABLE_NAMES):
             conn.execute(f"DROP TABLE IF EXISTS {table}")

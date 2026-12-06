@@ -1,4 +1,4 @@
-# LocalOps AI (`v2.1`)
+# slm-bi-bench (`v2.1`)
 
 **Beyond Model Size: An Empirical Evaluation of Small Language Models and Deterministic Rules for Resource-Efficient Business Intelligence**
 

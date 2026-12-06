@@ -1,4 +1,4 @@
-"""Five deterministic, read-only analytical tools for LocalOps AI.
+"""Five deterministic, read-only analytical tools for slm-bi-bench.
 
 Every tool enforces backend RBAC via src.permissions.resolve_authorised_locations
 before executing parameterised SQL against a read-only DuckDB connection.

@@ -1,4 +1,4 @@
-"""LocalOps AI — User-Friendly Local Hospitality BI Frontend (Streamlit).
+"""slm-bi-bench — User-Friendly Local Hospitality BI Frontend (Streamlit).
 
 Design system (following ui-taste / anti-slop-craft):
 - Palette: warm-slate dark neutrals (#111214 ground, #191B1F surface, #2A2D34 borders),
@@ -32,7 +32,7 @@ from src.permissions import AuditLogger, UserContext, load_user_context
 from src.validation import ArchitectureResponse
 
 st.set_page_config(
-    page_title="LocalOps AI — Local Hospitality BI",
+    page_title="slm-bi-bench — Local Hospitality BI",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -357,7 +357,7 @@ with st.sidebar:
 user: UserContext = load_user_context(users_map[user_label], ds_cfg.db_path)
 
 # --- Main Canvas Header ---
-st.title("LocalOps AI")
+st.title("slm-bi-bench")
 role_class = "meta-pill-accent" if user.role == "director" else "meta-pill-restricted"
 scope_text = f"All {len(user.authorised_locations)} locations" if user.role == "director" else f"Restricted: {user.authorised_locations[0]}"
 st.markdown(
