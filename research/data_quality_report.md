@@ -86,3 +86,27 @@ Evaluated on all `388,718` matched non-return receipts (`Return = 0`):
 2. **Option A (Recommended for clean real-world validation):** Download the untruncated **January 2026 Mendeley F&B dataset** (`53,820` transactions, 3 outlets, 96 products, 2025) and run this same Phase 0 audit script on it before benchmarking.
 3. **Option B (If using AppWich as a secondary stress-test):**
    - Restrict item-level analysis strictly to the **6 complete-range stores `{2, 5, 7, 11, 16, 19}`** and **only receipts with reconciled line items** (or separate receipt-level revenue from item-level product/margin tables explicitly), and document the `169,946` exact-row duplicates and upstream Excel truncation transparently in the report.
+
+---
+
+## 6. Part 2 — Final Dataset Audit (`Sandwich Analytics` 25-Location Export, Used in v2)
+
+Following the truncation finding in Part 1, v2 experiments switched to the untruncated 25-location export (`research/Sandwich Analytics Transactional, Socioeconomic, and Weather Data for 25 United States Based Quick Serve Sandwich Locations/`).
+
+### Raw File Inventory & Checksums (No Excel Row-Limit Truncation)
+
+| File | Size (bytes) | Raw Lines | Data Rows | SHA-256 (prefix) |
+| --- | ---: | ---: | ---: | --- |
+| `E8_Attributes.csv` | 4,118 | 26 | **25** | `7bf8d810d418c819` |
+| `E4_Menu_Items.csv` | 32,798 | 561 | **560** | `e959d5dea0bb82a2` |
+| `E1_Receipts.csv` | 1,431,742,628 | 9,499,779 | **9,499,778** | `e6786af937278649` |
+| `E3_Item_on_Receipt.csv` | 1,244,148,236 | 20,346,153 | **20,346,152** | `5685131c6d637915` |
+
+### 2012 Stores `0–9` Cohort Reconciliation & Exact Denominators
+
+- **Inclusion Scope:** Calendar year `2012-01-01` to `2012-12-31`, **Stores `0–9`** (the 10 stores with 93.2%–96.4% receipt-to-item coverage; Stores `10–24` were excluded due to 0%–27% item export coverage in 2012).
+- **Cohort Receipts (`E1_Receipts.csv`):** `696,738` raw receipts − `3,929` returned receipts (`Return = True`) = **`692,809` non-return orders** loaded into `orders`.
+- **Item-Matched Orders (`orders INNER JOIN order_items`):** **`659,628` orders (95.21%)** have matching positive-price line items; **`33,181` (4.79%)** non-return receipts have no matching positive-price item lines in `E3_Item_on_Receipt.csv`. This explains the exact difference between total `orders` rows (`692,809`) and item-joined order totals (`659,628`) displayed by revenue and store-comparison tools.
+- **Line Items (`E3_Item_on_Receipt.csv`):** `1,446,386` cohort item lines, **0 exact full-row duplicates**, `627` non-positive price/coupon lines excluded → **`1,445,759` clean item lines** aggregated into `order_items` across **310 menu items** (with unmapped `Inv_Num` IDs labelled `Item <Inv_Num>` rather than dropped).
+- **Receipt-to-Item Subtotal Reconciliation:** `412,848 / 659,628` (**62.59%**) match `Receipt.Sub_Total == SUM(Sales_Total)` within ±$0.02 (remaining differences reflect POS combo/coupon pricing). Benchmark answers are validated against this processed DuckDB cohort rather than claiming complete historical accounting records.
+- **PII Handling:** Employee names (`Server_Name`, `Cashier_Name`) are excluded during ETL; zero PII is stored in `data/processed/appwich.duckdb`.

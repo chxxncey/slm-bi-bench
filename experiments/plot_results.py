@@ -158,19 +158,19 @@ def plot_accuracy_vs_memory(summaries: dict[str, dict[str, dict]], out_path: Pat
             )
 
     ax.annotate(
-        "Pareto Frontier (H3):\n• 0.5B-D (67.5% @ 595 MB) beats 6× larger 3B Direct/SQL\n• Coder-1.5B-D (92.5% @ 1.3 GB) beats 3B-D (88.8% @ 2.2 GB)",
+        "Pareto Frontier (Tested LLM Configurations, H3):\n• 0.5B-D (67.5% @ ~595 MB) beats 6× larger 3B Direct/SQL\n• Coder-1.5B-D (92.5% @ ~1.3 GB) beats 3B-D (88.8% @ ~2.2 GB)",
         xy=(1309, 92.5),
         xytext=(680, 74),
         arrowprops={"arrowstyle": "->", "color": "#059669", "lw": 1.3},
-        fontsize=8.5,
+        fontsize=8.3,
         fontweight="bold",
         color="#065F46",
         bbox={"boxstyle": "round,pad=0.35", "facecolor": "#ECFDF5", "edgecolor": "#059669", "alpha": 0.95},
     )
 
-    ax.set_xlabel("Peak Unified Memory Footprint (MB, Ollama /api/ps + client RSS)", fontsize=10.5)
+    ax.set_xlabel("Estimated Memory Footprint (MB, Ollama /api/ps + client RSS)", fontsize=10.5)
     ax.set_ylabel("Supported Question Accuracy (%)", fontsize=11)
-    ax.set_title("Accuracy vs. Peak Memory Consumption (Apple M4, 16 GB Unified Memory)", fontsize=12.5, fontweight="bold", pad=12)
+    ax.set_title("Accuracy vs. Estimated Memory Footprint (Tested LLM Configurations, Apple M4)", fontsize=12.0, fontweight="bold", pad=12)
     ax.set_xlim(480, 2480)
     ax.set_ylim(-2, 104)
     ax.grid(True, linestyle="--", alpha=0.35)

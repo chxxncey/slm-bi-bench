@@ -208,11 +208,18 @@ def _render_structured_result(resp: ArchitectureResponse, ds_cfg: DatasetConfig)
         top = df.iloc[0]
         bottom = df.iloc[-1]
         total_rev = float(df["revenue"].sum())
+        total_net = float(df["net_operating_profit"].sum())
 
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Top Store", top["name"].split(" (")[0], _fmt_currency(top["revenue"], sym))
-        c2.metric("Lowest Store", bottom["name"].split(" (")[0], _fmt_currency(bottom["revenue"], sym))
-        c3.metric("Combined Revenue", _fmt_currency(total_rev, sym), f"{int(df['order_count'].sum()):,} orders")
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Combined Revenue", _fmt_currency(total_rev, sym))
+        c2.metric("Net Operating Profit", _fmt_currency(total_net, sym))
+        c3.metric("Top Store", top["name"].split(" (")[0])
+        c4.metric("Lowest Store", bottom["name"].split(" (")[0])
+        st.caption(
+            f"Item-matched orders: {int(df['order_count'].sum()):,} · "
+            f"Top: {_fmt_currency(top['revenue'], sym)} rev / {_fmt_currency(top['net_operating_profit'], sym)} net · "
+            f"Lowest: {_fmt_currency(bottom['revenue'], sym)} rev / {_fmt_currency(bottom['net_operating_profit'], sym)} net"
+        )
 
         _render_horizontal_bar(df, "name", "revenue", f"Revenue ({sym})")
 
