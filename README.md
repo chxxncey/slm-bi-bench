@@ -65,8 +65,8 @@ Following a Phase 0 forensic audit ([research/data_quality_report.md](research/d
 
 | Condition (`Coder-1.5B`, `n=50`/cell) | `rule_based` *(Retrospective Non-LLM)* | Arm D (`tool_validated`) | Arm E (`semantic_tool_router`) |
 | --- | ---: | ---: | ---: |
-| **Formal (`seed=42` & `seed=101`)** | **100.0%** (50/50, [100–100], 9.5 ms) | 96.0% (48/50, [90–100], 2.0% halluc.) | 94.0% (47/50, [86–100], 4.1% halluc.) |
-| **Colloquial Slang (`seed=42` & `seed=101`)** | **22.0%** (11/50, [12–34], 26.7% halluc.) | **30.0%** (15/50, [18–44], **6.25%** halluc.) | **42.0%** (21/50, [28–56], `p=0.0525` vs rules) |
+| **Formal (`seed=42` & `seed=101`)** | **100.0%** (50/50, Wilson [92.9–100], 9.5 ms) | 96.0% (48/50, [90–100], 2.0% halluc.) | 94.0% (47/50, [86–100], 4.1% halluc.) |
+| **Colloquial Slang (`seed=42` & `seed=101`)** | **22.0%** (11/50, [12–34], 26.7% halluc.) | **30.0%** (15/50, [18–44], **6.25%** halluc.) | **42.0%** (21/50, [28–56], obs. `+20 pp`, `p=0.0525` n.s.) |
 
 ![Real-World POS Validation and 2x2 Crossover](results/figures/v2_real_world_and_2x2.png)
 
@@ -176,4 +176,4 @@ Following a Phase 0 forensic audit ([research/data_quality_report.md](research/d
 ## Hardware, Scope & Disclaimers
 
 - **Hardware:** Apple MacBook M4, 16 GB unified memory (`macOS-15.5-arm64`), **£0 cloud/API spend**.
-- **Independent Research Notice:** This is an independent applied empirical study and has not undergone formal peer review. Backend RBAC demonstrates privacy-supporting architecture with zero observed disclosures in tested cases (`0/220` benchmark + `0/60` 2×2), not certified GDPR compliance.
+- **Independent Research Notice:** This is an independent applied empirical study and has not undergone formal peer review. Backend RBAC demonstrates privacy-supporting architecture with zero observed disclosures in tested cases (`0/280`: 160 synthetic + 60 real POS + 60 2×2), not certified GDPR compliance.

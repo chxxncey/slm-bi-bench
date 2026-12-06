@@ -76,46 +76,60 @@ def plot_accuracy_by_architecture(summaries: dict[str, dict[str, dict]], stats: 
                 fontweight="bold",
             )
 
-    # Overlay Qwen2.5-Coder-1.5B stars on B & D (offset to open space above 0.5B bar)
+    # Overlay Qwen2.5-Coder-1.5B stars on B & D with 95% CIs (offset above 0.5B bar)
     if "qwen2.5-coder_1.5b" in summaries:
         coder_xs = [1 - 0.24, 3 - 0.24]
-        coder_ys = [
-            summaries["qwen2.5-coder_1.5b"]["text_to_sql"]["answer_accuracy_pct"],
-            summaries["qwen2.5-coder_1.5b"]["tool_validated"]["answer_accuracy_pct"],
-        ]
-        ax.scatter(
+        coder_ys, coder_lo, coder_hi = [], [], []
+        for a in ("text_to_sql", "tool_validated"):
+            v = summaries["qwen2.5-coder_1.5b"][a]["answer_accuracy_pct"]
+            ci = stats["confidence_intervals"]["qwen2.5-coder_1.5b"][a]
+            coder_ys.append(v)
+            coder_lo.append(max(0.0, v - ci["ci95_low_pct"]))
+            coder_hi.append(max(0.0, ci["ci95_high_pct"] - v))
+        ax.errorbar(
             coder_xs,
             coder_ys,
-            marker="*",
-            s=195,
+            yerr=[coder_lo, coder_hi],
+            fmt="*",
+            markersize=14,
             color="#EA580C",
-            edgecolors="#0F172A",
-            linewidths=0.7,
-            zorder=6,
+            markeredgecolor="#0F172A",
+            markeredgewidth=0.7,
+            ecolor="#9A3412",
+            elinewidth=1.1,
+            capsize=3,
+            zorder=7,
             label=f"Qwen2.5-Coder-1.5B (B: {coder_ys[0]:.1f}%, D: {coder_ys[1]:.1f}%)",
         )
 
-    # Overlay Llama-3.2-3B cross-family control diamonds on B & D
+    # Overlay Llama-3.2-3B cross-family control markers on B & D with 95% CIs (offset right of 3B bar)
     if "llama3.2_3b" in summaries:
-        llama_xs = [1 + 0.12, 3 + 0.12]
-        llama_ys = [
-            summaries["llama3.2_3b"]["text_to_sql"]["answer_accuracy_pct"],
-            summaries["llama3.2_3b"]["tool_validated"]["answer_accuracy_pct"],
-        ]
-        ax.scatter(
+        llama_xs = [1 + 0.36, 3 + 0.36]
+        llama_ys, llama_lo, llama_hi = [], [], []
+        for a in ("text_to_sql", "tool_validated"):
+            v = summaries["llama3.2_3b"][a]["answer_accuracy_pct"]
+            ci = stats["confidence_intervals"]["llama3.2_3b"][a]
+            llama_ys.append(v)
+            llama_lo.append(max(0.0, v - ci["ci95_low_pct"]))
+            llama_hi.append(max(0.0, ci["ci95_high_pct"] - v))
+        ax.errorbar(
             llama_xs,
             llama_ys,
-            marker="P",
-            s=120,
+            yerr=[llama_lo, llama_hi],
+            fmt="P",
+            markersize=9.5,
             color="#BE185D",
-            edgecolors="#0F172A",
-            linewidths=0.7,
-            zorder=6,
+            markeredgecolor="#0F172A",
+            markeredgewidth=0.7,
+            ecolor="#9D174D",
+            elinewidth=1.1,
+            capsize=3,
+            zorder=7,
             label=f"Llama-3.2-3B [Non-Qwen] (B: {llama_ys[0]:.1f}%, D: {llama_ys[1]:.1f}%)",
         )
 
     ax.set_ylabel("Supported Question Accuracy (% ± 95% Bootstrap CI)", fontsize=10.5)
-    ax.set_title("HospitalityBench (n=100 Held-Out) — Accuracy by Architecture & Model", fontsize=12.5, fontweight="bold", pad=12)
+    ax.set_title("HospitalityBench (80 Supported of 100 Held-Out) — Accuracy by Architecture & Model", fontsize=12.2, fontweight="bold", pad=12)
     ax.set_xticks(x)
     ax.set_xticklabels([ARCH_LABELS[a] for a in ARCH_ORDER], fontsize=10)
     ax.set_ylim(0, 110)
