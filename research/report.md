@@ -2,7 +2,7 @@
 
 *Evidence from Synthetic Benchmarks and 1.45 Million Real-World Hospitality Transaction Line Items*
 
-**Author:** Chauncey Escalante *(Independent Applied AI Engineering Research — add GitHub URL upon release)*  
+**Author:** Chauncey Escalante — [github.com/chxxncey/slm-bi-bench](https://github.com/chxxncey/slm-bi-bench) *(Independent Applied AI Engineering Research)*  
 **Date:** December 2026  
 **Hardware:** Apple MacBook M4, 16 GB Unified Memory (`macOS-15.5-arm64`)  
 **Software:** Python 3.13.3 · DuckDB 2.0.1 · Ollama 0.40.21 · Pydantic 2.14.4  
