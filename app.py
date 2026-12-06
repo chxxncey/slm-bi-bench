@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -171,6 +172,21 @@ def _fmt_currency(val: float, sym: str) -> str:
     return f"{sym}{val:,.2f}"
 
 
+def _render_horizontal_bar(df: pd.DataFrame, label_col: str, value_col: str, value_title: str) -> None:
+    """Render a descending-sorted emerald horizontal bar chart via Altair."""
+    chart = (
+        alt.Chart(df)
+        .mark_bar(color="#10B981", cornerRadiusEnd=4)
+        .encode(
+            x=alt.X(f"{value_col}:Q", title=value_title),
+            y=alt.Y(f"{label_col}:N", sort="-x", title=None),
+            tooltip=[label_col, alt.Tooltip(f"{value_col}:Q", format=",.2f", title=value_title)],
+        )
+        .properties(height=max(180, len(df) * 32))
+    )
+    st.altair_chart(chart, use_container_width=True)
+
+
 def _render_structured_result(resp: ArchitectureResponse, ds_cfg: DatasetConfig) -> None:
     """Render clean KPI tiles, formatted tables, and charts tailored to the executed tool."""
     sym = ds_cfg.currency_symbol
@@ -198,8 +214,7 @@ def _render_structured_result(resp: ArchitectureResponse, ds_cfg: DatasetConfig)
         c2.metric("Lowest Store", bottom["name"].split(" (")[0], _fmt_currency(bottom["revenue"], sym))
         c3.metric("Combined Revenue", _fmt_currency(total_rev, sym), f"{int(df['order_count'].sum()):,} orders")
 
-        chart_df = df[["name", "revenue"]].set_index("name")
-        st.bar_chart(chart_df, horizontal=True, color="#10B981")
+        _render_horizontal_bar(df, "name", "revenue", f"Revenue ({sym})")
 
         display_df = df[["name", "order_count", "revenue", "expenses", "net_operating_profit"]].rename(
             columns={
@@ -226,7 +241,8 @@ def _render_structured_result(resp: ArchitectureResponse, ds_cfg: DatasetConfig)
     if tool == "get_top_products" and data.get("items"):
         df = pd.DataFrame(data["items"])
         metric_col = "revenue" if data.get("metric") == "revenue" else "units_sold"
-        st.bar_chart(df[["name", metric_col]].set_index("name"), horizontal=True, color="#10B981")
+        metric_title = f"Revenue ({sym})" if metric_col == "revenue" else "Units Sold"
+        _render_horizontal_bar(df, "name", metric_col, metric_title)
         display_df = df[["name", "category", "units_sold", "revenue"]].rename(
             columns={
                 "name": "Product",
@@ -249,7 +265,8 @@ def _render_structured_result(resp: ArchitectureResponse, ds_cfg: DatasetConfig)
     if tool == "get_product_margins" and data.get("items"):
         df = pd.DataFrame(data["items"])
         sort_col = data.get("sort_by", "margin_pct")
-        st.bar_chart(df[["name", sort_col]].set_index("name"), horizontal=True, color="#10B981")
+        sort_title = "Margin %" if sort_col == "margin_pct" else f"Gross Profit ({sym})"
+        _render_horizontal_bar(df, "name", sort_col, sort_title)
         display_df = df[["name", "category", "units_sold", "revenue", "ingredient_cost", "gross_profit", "margin_pct"]].rename(
             columns={
                 "name": "Product",
@@ -304,6 +321,8 @@ def _render_structured_result(resp: ArchitectureResponse, ds_cfg: DatasetConfig)
 # --- Session State ---
 if "question_input" not in st.session_state:
     st.session_state["question_input"] = ""
+if "pending_question" not in st.session_state:
+    st.session_state["pending_question"] = None
 if "last_result" not in st.session_state:
     st.session_state["last_result"] = None
 if "history" not in st.session_state:
@@ -358,18 +377,19 @@ with st.form("ask_form", clear_on_submit=False):
     with col_btn:
         submitted = st.form_submit_button("Ask", type="primary", use_container_width=True)
 
-# Quick-try prompt chips (1 click populates & executes)
+# Quick-try prompt chips (1 click syncs Ask bar and executes immediately via rerun)
 st.caption("Quick examples")
 chip_cols = st.columns(len(quick_prompts))
-clicked_prompt: str | None = None
 for col, (chip_label, chip_q) in zip(chip_cols, quick_prompts):
     if col.button(chip_label, use_container_width=True, key=f"chip_{ds_cfg.name}_{chip_label}"):
-        clicked_prompt = chip_q
+        st.session_state["question_input"] = chip_q
+        st.session_state["pending_question"] = chip_q
+        st.rerun()
 
 active_question: str | None = None
-if clicked_prompt:
-    st.session_state["question_input"] = clicked_prompt
-    active_question = clicked_prompt
+if st.session_state["pending_question"]:
+    active_question = st.session_state["pending_question"]
+    st.session_state["pending_question"] = None
 elif submitted and question_val.strip():
     st.session_state["question_input"] = question_val.strip()
     active_question = question_val.strip()
