@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
-import pytest
 
 from experiments.metrics import grade_response, summarise_grades
 from experiments.run_benchmark import run_benchmark

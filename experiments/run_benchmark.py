@@ -29,7 +29,6 @@ from src.architectures.tool_augmented import (
     run_tool_augmented,
     run_tool_validated,
 )
-from src.database import DEFAULT_DB_PATH
 from src.dataset_config import DATASET_REGISTRY, DatasetConfig, SYNTHETIC_UK_CONFIG
 from src.inference import LLMClient, OllamaClient
 from src.permissions import AuditLogger, UserContext, load_user_context

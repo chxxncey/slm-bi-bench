@@ -27,3 +27,4 @@ research/Sandwich Analytics*/
 .mypy_cache/
 .ruff_cache/
 *.log
+results/raw/demo_audit.jsonl

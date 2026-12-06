@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 from pydantic import ValidationError
 
-from src.database import DEFAULT_DB_PATH
 from src.dataset_config import DatasetConfig, SYNTHETIC_UK_CONFIG
 from src.inference import InferenceMetrics, LLMClient
 from src.permissions import AuditLogger, AuthorizationError, UserContext

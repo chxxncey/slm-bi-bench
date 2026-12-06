@@ -15,7 +15,6 @@ import threading
 from typing import Any
 import duckdb
 
-from src.database import DEFAULT_DB_PATH
 from src.dataset_config import DatasetConfig, SYNTHETIC_UK_CONFIG
 from src.inference import LLMClient
 from src.permissions import (

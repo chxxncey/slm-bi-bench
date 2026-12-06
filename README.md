@@ -120,7 +120,6 @@ Following a Phase 0 forensic audit ([research/data_quality_report.md](research/d
 │       └── rule_based.py               # Retrospective non-LLM regex/keyword baseline
 ├── experiments/
 │   ├── run_benchmark.py                # Automated CLI benchmark runner (dev / test / appwich_test)
-│   ├── run_robustness.py               # Initial seed=101 colloquial stress-test
 │   ├── run_robustness_2x2.py           # 2x2 factorial wording/fixture robustness runner
 │   ├── metrics.py                      # Grading & aggregation engine (BFCL + BIRD + RBAC)
 │   ├── stats.py                        # 5,000-resample bootstrap 95% CIs & exact McNemar tests

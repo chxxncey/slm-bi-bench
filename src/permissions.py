@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 from pydantic import BaseModel
 
 from src.database import DEFAULT_DB_PATH, get_connection
