@@ -130,7 +130,7 @@ Following a Phase 0 forensic audit ([research/data_quality_report.md](research/d
 │   └── figures/                        # 4 comparison figures (PNG)
 ├── tests/                              # 22 Pytest unit, ETL, SQL-timeout & RBAC parity tests
 └── research/
-    ├── report.md                       # Final v2.0 technical research report
+    ├── report.md                       # Final v2.1 technical research report
     └── data_quality_report.md          # Phase 0 forensic data audit (Part 1 & Part 2)
 ```
 
@@ -161,6 +161,7 @@ Following a Phase 0 forensic audit ([research/data_quality_report.md](research/d
    PYTHONPATH=. python data/generate_data.py && PYTHONPATH=. python src/preprocessing.py
    PYTHONPATH=. python benchmark/build_benchmark.py
    PYTHONPATH=. python experiments/run_benchmark.py --model qwen2.5-coder:1.5b --architectures text_to_sql tool_validated --split test
+   PYTHONPATH=. python experiments/run_benchmark.py --model llama3.2:3b --architectures text_to_sql tool_validated --split test
    PYTHONPATH=. python experiments/run_robustness_2x2.py --model qwen2.5-coder:1.5b
    PYTHONPATH=. python experiments/stats.py && PYTHONPATH=. python experiments/plot_results.py
    ```
